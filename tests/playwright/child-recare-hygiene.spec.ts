@@ -135,6 +135,8 @@ test("child recare demo generates audience-specific notes", async ({ page }) => 
     "TEST-CHILD-1001",
   );
   await expect(page.getByLabel("Parent", { exact: true })).toBeChecked();
+  await expect(page.getByRole("combobox", { name: "Next dentist visit", exact: true }))
+    .toHaveValue("Recall exam and hygiene");
   await expect(
     page.getByRole("combobox", {
       name: "Medical history reviewed",
@@ -147,6 +149,7 @@ test("child recare demo generates audience-specific notes", async ({ page }) => 
   const preview = page.locator("#child-recare-summary");
   await expect(preview).toHaveValue(/DENTAL EXAM[\s\S]*HYGIENE/);
   await expect(preview).toHaveValue(/Overjet: 2 mm\./);
+  await expect(preview).toHaveValue(/Next dentist visit: Recall exam and hygiene\./);
   await expect(preview).toHaveValue(/Terminal plane: Flush terminal plane\./);
   await expect(
     page.getByRole("combobox", { name: "Terminal plane", exact: true }),
@@ -187,14 +190,16 @@ test("child recare demo generates audience-specific notes", async ({ page }) => 
   await page.getByRole("radio", { name: "Dentist", exact: true }).check();
   await expect(preview).toHaveValue(/DENTAL EXAM/);
   await expect(preview).not.toHaveValue(/HYGIENE/);
-  await expect(preview).toHaveValue(/Recall interval: 6-month recall\./);
+  await expect(preview).toHaveValue(/Recommended dentist recall interval: 6-month recall\./);
+  await expect(preview).toHaveValue(/Next dentist visit: Recall exam and hygiene\./);
   await expect(preview).not.toHaveValue(/Hygiene interval:/);
 
   await page.getByRole("radio", { name: "Hygienist", exact: true }).check();
   await expect(preview).toHaveValue(/HYGIENE/);
   await expect(preview).not.toHaveValue(/DENTAL EXAM/);
   await expect(preview).toHaveValue(/Hygiene interval: 6-month scale\./);
-  await expect(preview).not.toHaveValue(/Recall interval:/);
+  await expect(preview).not.toHaveValue(/Recommended dentist recall interval:/);
+  await expect(preview).not.toHaveValue(/Recall exam and hygiene/);
 });
 
 test("child recare defaults to terminal plane and can use molar classification", async ({
@@ -253,7 +258,7 @@ test("child recare uses the 2026 sterilization safeguards", async ({ page }) => 
   await expect(ppe).toBeChecked();
 });
 
-test("child standard pediatric care keeps the recare exam separate", async ({
+test("child standard pediatric care keeps recare and emergency exams separate", async ({
   page,
 }) => {
   await page.goto(interactiveUrl);
@@ -270,6 +275,16 @@ test("child standard pediatric care keeps the recare exam separate", async ({
   await expect(preview).toHaveValue(/Treatment completed today:/);
   await expect(preview).not.toHaveValue(/Dentist Recare Exam/);
   await expect(completedCare.locator(":scope > li")).toHaveCount(4);
+
+  const emergencyExam = page.getByRole("region", { name: "Treatment completed today", exact: true })
+    .getByRole("checkbox", { name: "Emergency exam", exact: true });
+  await expect(emergencyExam).not.toBeChecked();
+  await emergencyExam.check();
+  await expect(completedCare.locator(":scope > li")).toHaveCount(5);
+  await expect(preview).toHaveValue(/Treatment completed today:[^\n]*Emergency exam/);
+  await emergencyExam.uncheck();
+  await expect(completedCare.locator(":scope > li")).toHaveCount(4);
+  await expect(preview).not.toHaveValue(/Emergency exam/);
 
   const applyRecare = page.getByRole("button", {
     name: "Recare exam",

@@ -58,8 +58,10 @@ note modes wherever the corresponding content is included:
   orthodontic history, retainers, and additional notes; Recare/Dentist includes
   CPAP, removable dentures, improvement requests, and recare comments but omits
   hygiene additional notes. Complete/Combined includes all applicable content.
-- Beneath `Current periodontal condition:`, periodontal diagnosis, status,
-  `Perio status comment:`, and applicable health/gingivitis, stage, and grade
+- A compatible selected status appears on the `Periodontal diagnosis and status:`
+  line. Active and Stable precede the diagnosis. The longer statuses follow it
+  in parentheses. The status comment and optional rationale each have their own line.
+  Beneath `Current periodontal condition:`, these details and applicable health/gingivitis, stage, and grade
   override explanations use two-space indentation, including continuation
   lines. Without a current-condition heading, diagnosis details remain flush
   left. Existing classification and status inclusion rules are unchanged.
@@ -210,3 +212,21 @@ The caries rules follow the ADA Caries Risk Assessment Form for patients over
 age 6. Periodontal health and gingivitis candidates use the 2018 World Workshop
 BOP and probing-depth case thresholds already used by the periodontal
 classification engine.
+
+## Quick documentation in the 2026 hygiene forms
+
+Both entry modes and both age variants share a visit-level BP comment beneath the
+readings and an independent, initially unchecked elevated-BP counselling statement.
+The statement includes the patient's expressed intent to follow up. Stain habits,
+anterior mandibular calculus banding, home-care learning potential, education,
+the interdental-brush goal, and the emergency exam each require explicit selection.
+The flossing and Bass-brushing checkbox uses the same editable goal as Standard
+OHE. Selecting either records the goal once. Unchecking the goal preserves other
+lines in the goal field.
+
+With periodontitis selected, the current status choices and optional rationale
+appear together after stage and grade, respecting existing context restrictions. The optional rationale
+prints only entered measurements and selected smoking and diabetes statuses.
+The CAMBRA123 assessment factors panel includes a separate card for unscored
+additional factors. They may be documented independently of a CAMBRA assessment. Starter follow-up phrases print dentist recall and hygiene
+re-care wording. The shared chief-concern catalogue uses No concerns reported.

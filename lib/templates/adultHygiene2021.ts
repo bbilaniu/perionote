@@ -1,3 +1,4 @@
+import { emptyPeriodontalRationale, type PeriodontalRationale } from "@/lib/templates/hygieneQuickOptions";
 import {
   createEmptyOralHygieneMethods,
   type OralHygieneMethods,
@@ -166,10 +167,14 @@ export type CariesRiskLevel = "" | "Low" | "Moderate" | "High";
 export const standardOheStatement =
   "Patient's diagnoses and risk factors were explained to them. OHE on etiology of periodontitis and caries; and their risk factors. Demonstration of bass brushing, c-shape flossing technique. Reviewed benefits of Prevident 5000 or Opti-Rinse 0.05%";
 
-export const standardHygieneGoal =
-  "Pt will start flossing at least 1-2 times a week, implement bass brushing by the next hygiene appointment.";
+export { standardHygieneGoal } from "@/lib/templates/hygieneQuickOptions";
 
 export interface AdultHygiene2021Form extends OralHygieneMethods {
+  hveStatementApplies: boolean;
+  homeCareKnowledge: boolean;
+  interdentalGoalSelected: boolean;
+  mandibularBanding: boolean;
+  periodontalRationale: PeriodontalRationale;
   patientId: string;
   noteLastRecallDate: string;
   dentist: string;
@@ -190,6 +195,8 @@ export interface AdultHygiene2021Form extends OralHygieneMethods {
   plaqueChoice: string;
   plaqueAreas: string[];
   plaqueComment: string;
+  stainHabits: string[];
+  supplementalCariesFactors: string[];
   stainChoice: string;
   stainAreas: string[];
   stainComment: string;
@@ -240,6 +247,11 @@ export interface AdultHygiene2021Form extends OralHygieneMethods {
 export function createEmptyAdultHygiene2021Form(): AdultHygiene2021Form {
   return {
     ...createEmptyOralHygieneMethods(),
+    hveStatementApplies: false,
+    homeCareKnowledge: false,
+    interdentalGoalSelected: false,
+    mandibularBanding: false,
+    periodontalRationale: emptyPeriodontalRationale(),
     patientId: "",
     noteLastRecallDate: "",
     dentist: "",
@@ -260,6 +272,8 @@ export function createEmptyAdultHygiene2021Form(): AdultHygiene2021Form {
     plaqueChoice: "",
     plaqueAreas: [],
     plaqueComment: "",
+    stainHabits: [],
+    supplementalCariesFactors: [],
     stainChoice: "",
     stainAreas: [],
     stainComment: "",

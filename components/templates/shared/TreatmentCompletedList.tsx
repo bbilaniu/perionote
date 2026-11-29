@@ -160,6 +160,7 @@ export function TreatmentCompletedList({
   onApplyStandard,
   standardActionLabel = "Apply standard treatment",
   onApplyRecare,
+  showEmergencyExam = false,
   radiographsHref,
   onChange,
   showHeading = true,
@@ -170,6 +171,7 @@ export function TreatmentCompletedList({
   onApplyStandard: () => void;
   standardActionLabel?: string;
   onApplyRecare?: () => void;
+  showEmergencyExam?: boolean;
   radiographsHref?: string;
   onChange: (entries: AdultHygieneTreatmentCompletedEntry[]) => void;
   showHeading?: boolean;
@@ -351,6 +353,22 @@ export function TreatmentCompletedList({
         >
           {standardActionLabel}
         </button>
+        {showEmergencyExam && (
+          <NativeChoiceControl
+            type="checkbox"
+            checked={entries.some((row) => row.procedureKind === "emergency-exam")}
+            onChange={(checked) => onChange(checked
+              ? [...entries, {
+                  id: nextEntryId("emergency-exam"),
+                  procedureKind: "emergency-exam",
+                  treatmentType: "Emergency exam",
+                  toothAreas: [],
+                }]
+              : entries.filter((row) => row.procedureKind !== "emergency-exam"))}
+          >
+            Emergency exam
+          </NativeChoiceControl>
+        )}
         {onApplyRecare ? (
           <>
             <button
@@ -558,6 +576,8 @@ export function TreatmentCompletedList({
                               ? "Radiographs"
                               : entry.procedureKind === "recare-exam"
                                 ? "Dentist Recare Exam"
+                                : entry.procedureKind === "emergency-exam"
+                                  ? "Emergency exam"
                                 : entry.procedureKind === "np-exam"
                                   ? "Dentist NP Exam"
                                   : entry.procedureKind === "product-application"
@@ -771,7 +791,7 @@ export function TreatmentCompletedList({
                       </button>
                     )}
                   </div>
-                ) : linkedRadiograph || entry.procedureKind === "recare-exam" || entry.procedureKind === "np-exam" ? null : (
+                ) : linkedRadiograph || entry.procedureKind === "recare-exam" || (entry.procedureKind === "np-exam" || entry.procedureKind === "emergency-exam") ? null : (
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
                     <CatalogueCombobox
                       id={`adult-hygiene-treatment-completed-${entry.id}-type`}

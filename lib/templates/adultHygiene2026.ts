@@ -1,3 +1,4 @@
+import { emptyPeriodontalRationale, type PeriodontalRationale } from "@/lib/templates/hygieneQuickOptions";
 import {
   createEmptyOralHygieneMethods,
   type OralHygieneMethods,
@@ -62,6 +63,9 @@ export function resolveOcclusalSplintState(
     useStatus: form.nightGuardUseStatus ?? "not-documented",
   };
 }
+
+export const elevatedBpStatement =
+  "Patient was informed that today's blood pressure readings were elevated and was advised to follow up with their regular physician for further screening and blood pressure management. Patient expressed intent to follow up as soon as possible.";
 
 export const plaqueChoices = [
   "None",
@@ -209,8 +213,7 @@ export type AdultHygiene2026Output = "complete" | "hygiene" | "recare";
 export const standardOheStatement =
   "Patient's diagnoses and risk factors were explained to them. OHE on etiology of periodontitis and caries; and their risk factors. Demonstration of bass brushing, c-shape flossing technique. Reviewed benefits of Prevident 5000 or Opti-Rinse 0.05%";
 
-export const standardHygieneGoal =
-  "Pt will start flossing at least 1-2 times a week, implement bass brushing by the next hygiene appointment.";
+export { standardHygieneGoal } from "@/lib/templates/hygieneQuickOptions";
 
 export interface AdultHygiene2026Form extends OralHygieneMethods {
   patientId: string;
@@ -225,6 +228,14 @@ export interface AdultHygiene2026Form extends OralHygieneMethods {
   consentLegalGuardian: boolean;
   consentDetails: string;
   medicalHistoryReview: string;
+  bpComment: string;
+  elevatedBpDiscussed: boolean;
+  stainHabits: string[];
+  mandibularBanding: boolean;
+  supplementalCariesFactors: string[];
+  periodontalRationale: PeriodontalRationale;
+  homeCareKnowledge: boolean;
+  interdentalGoalSelected: boolean;
   vitalsReadings: VitalsReading[];
   premedicationStatus: PremedicationStatus;
   premedicationDetails: string;
@@ -335,6 +346,20 @@ export interface AdultHygiene2026Form extends OralHygieneMethods {
   dentalDateBooked: string;
 }
 
+export function updateAdultHygiene2026Field<K extends keyof AdultHygiene2026Form>(
+  form: AdultHygiene2026Form,
+  key: K,
+  value: AdultHygiene2026Form[K],
+): AdultHygiene2026Form {
+  const next = { ...form, [key]: value };
+  if (key === "calculusChoice" && value === "None") {
+    next.mandibularBanding = false;
+  } else if (key === "mandibularBanding" && value === true && form.calculusChoice === "None") {
+    next.calculusChoice = "";
+  }
+  return next;
+}
+
 export function createEmptyAdultHygiene2026Form(): AdultHygiene2026Form {
   return {
     ...createEmptyOralHygieneMethods(),
@@ -350,6 +375,14 @@ export function createEmptyAdultHygiene2026Form(): AdultHygiene2026Form {
     consentLegalGuardian: false,
     consentDetails: "",
     medicalHistoryReview: "",
+    bpComment: "",
+    elevatedBpDiscussed: false,
+    stainHabits: [],
+    mandibularBanding: false,
+    supplementalCariesFactors: [],
+    periodontalRationale: emptyPeriodontalRationale(),
+    homeCareKnowledge: false,
+    interdentalGoalSelected: false,
     vitalsReadings: [],
     premedicationStatus: "not-documented",
     premedicationDetails: "",

@@ -288,9 +288,9 @@ export function buildChildRecareHygieneSummary(
     sentence("Goal for next visit", form.goalForNextVisit),
     sentence("RDH/RDA comments", form.clinicalComments),
     section([
-      includesDentist ? sentence("Recall interval", form.recallInterval) : "",
+      includesDentist ? sentence("Recommended dentist recall interval", form.recallInterval) : "",
       includesHygiene ? sentence("Hygiene interval", form.hygieneInterval) : "",
-      sentence("Next visit", form.nextVisit),
+      includesDentist ? sentence("Next dentist visit", form.nextVisit) : "",
       sentence("Booked", form.bookedDate),
     ]),
   ], "\n\n");

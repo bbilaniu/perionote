@@ -33,7 +33,8 @@ export const periodontalGradeChoices = [
 
 export const periodontalStatusChoices = [
   { value: "", label: "Not assessed / insufficient information" },
-  { value: "stable", label: "Periodontal disease stability" },
+  { value: "active", label: "Active" },
+  { value: "stable", label: "Stable" },
   {
     value: "remission-control",
     label: "Periodontal disease remission/control",

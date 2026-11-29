@@ -156,3 +156,24 @@ Treatment
     );
   });
 });
+
+it("keeps the adolescent goal and periodontal rationale independent of free text", () => {
+  const form = createEmptyAdolescentHygieneForm();
+  form.interdentalGoalSelected = true;
+  form.nextVisitGoal = "Synthetic personal goal";
+  form.periodontalClassification.diagnosis = "periodontitis";
+  form.periodontalClassification.status = "active";
+  form.periodontalRationale.enabled = true;
+  const note = buildAdolescentHygieneSummary(form);
+  expect(note).toContain("Periodontal diagnosis and status: Active PERIODONTITIS.");
+  expect(note).not.toContain("Periodontal rationale:");
+  expect(note).toContain("Goal for next visit: Patient will start using interdental brushes");
+  expect(note).toContain("Goal for next visit: Synthetic personal goal.");
+
+  Object.assign(form.periodontalRationale, { teethLost: "0", smoking: "Non-smoker" });
+  expect(buildAdolescentHygieneSummary(form)).toContain(
+    "Periodontal rationale: 0 teeth lost due to periodontitis, smoking status: non-smoker.",
+  );
+  form.periodontalClassification.diagnosis = "gingivitis";
+  expect(buildAdolescentHygieneSummary(form)).not.toContain("Periodontal rationale:");
+});

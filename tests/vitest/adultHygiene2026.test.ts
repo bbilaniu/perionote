@@ -53,9 +53,9 @@ describe("2026 Adult Hygiene independence", () => {
       "Current periodontal condition: GINGIVAL INFLAMMATION - PATIENT WITH HISTORY OF PERIODONTITIS",
     );
     expect(summary).toContain(
-      "Periodontal diagnosis: LOCALIZED PERIODONTITIS, Stage II, Grade B.",
+      "Periodontal diagnosis and status: LOCALIZED PERIODONTITIS, Stage II, Grade B (in remission/control).",
     );
-    expect(summary.match(/Periodontal diagnosis:/g)).toHaveLength(1);
+    expect(summary.match(/Periodontal diagnosis and status:/g)).toHaveLength(1);
   });
 
   it("lists temporomandibular assessment findings as EOE bullet points", () => {
@@ -164,7 +164,7 @@ TMJ: WNL.
     };
 
     const summary = buildAdultHygiene2026Summary(form);
-    expect(summary).not.toContain("Periodontal status:");
+    expect(summary).not.toContain("Periodontal diagnosis and status:");
     expect(summary).not.toContain("Perio status comment:");
   });
 
@@ -222,11 +222,11 @@ TMJ: WNL.
     expect(complete).toContain(
       "Rinse — full mouth: Dyclonine 1% rinse 5 ml; duration: 60 seconds",
     );
-    expect(complete).toContain("Recommended Recare Interval: 6-month recall.");
-    expect(complete).toContain("Next Dental Visit: Synthetic restorative treatment.");
+    expect(complete).toContain("Recommended dentist recall interval: 6-month dentist recall.");
+    expect(complete).toContain("Next Dentist Visit: Synthetic restorative treatment.");
     expect(complete).toContain("Next Hygiene Visit: Synthetic hygiene follow-up.");
-    expect(complete.match(/Next Dental Visit:/g)).toHaveLength(1);
-    expect(complete.match(/Dental Date Booked:/g)).toHaveLength(1);
+    expect(complete.match(/Next Dentist Visit:/g)).toHaveLength(1);
+    expect(complete.match(/Dentist Date Booked:/g)).toHaveLength(1);
     expect(complete.match(/Next Hygiene Visit:/g)).toHaveLength(1);
     expect(complete.match(/Hygiene Date Booked:/g)).toHaveLength(1);
     const orderedCompleteSections = [
@@ -245,7 +245,7 @@ TMJ: WNL.
       "Hygiene Treatment Options Discussed:",
       "Combined Treatment Plan:",
       "Treatment completed today:",
-      "Recommended Recare Interval:",
+      "Recommended dentist recall interval:",
       "Recommended Hygiene Interval:",
     ];
     orderedCompleteSections.reduce((previousIndex, section) => {
@@ -262,8 +262,8 @@ TMJ: WNL.
     expect(hygiene).toContain("Treatment completed today:");
     expect(hygiene).toContain("Local anesthetic administered:");
     expect(hygiene).toContain("Next Hygiene Visit: Synthetic hygiene follow-up.");
-    expect(hygiene).not.toContain("Recommended Recare Interval:");
-    expect(hygiene).not.toContain("Next Dental Visit:");
+    expect(hygiene).not.toContain("Recommended dentist recall interval:");
+    expect(hygiene).not.toContain("Next Dentist Visit:");
 
     expect(recare).toContain("EOE:");
     expect(recare).toContain("IOE:");
@@ -274,8 +274,8 @@ TMJ: WNL.
     expect(recare).toContain("CPAP: No.");
     expect(recare).not.toContain("Treatment completed today:");
     expect(recare).not.toContain("Local anesthetic administered:");
-    expect(recare).toContain("Recommended Recare Interval: 6-month recall.");
-    expect(recare).toContain("Next Dental Visit: Synthetic restorative treatment.");
+    expect(recare).toContain("Recommended dentist recall interval: 6-month dentist recall.");
+    expect(recare).toContain("Next Dentist Visit: Synthetic restorative treatment.");
     expect(recare).not.toContain("Next Hygiene Visit:");
   });
 

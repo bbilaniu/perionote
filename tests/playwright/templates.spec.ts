@@ -693,17 +693,21 @@ test("2026 Adult Hygiene coordinates standard and additional OHE controls", asyn
   );
 
   const automaticGoal =
-    "Pt will start flossing at least 1-2 times a week, implement bass brushing by the next hygiene appointment.";
+    "Patient will start flossing at least 1-2 times a week, implement bass brushing by the next hygiene appointment.";
+  const goalShortcut = page.getByRole("checkbox", { name: automaticGoal, exact: true });
   const hygieneGoal = education.getByRole("textbox", {
     name: "Hygiene goal",
     exact: true,
   });
   await expect(hygieneGoal).toHaveValue("");
+  await expect(goalShortcut).not.toBeChecked();
 
   await education
     .getByRole("button", { name: "Apply standard OHE", exact: true })
     .click();
   await expect(hygieneGoal).toHaveValue(automaticGoal);
+  await expect(goalShortcut).toBeChecked();
+  expect((await page.locator("#adult-hygiene-summary").inputValue()).split(automaticGoal)).toHaveLength(2);
   await expect(page.locator("#adult-hygiene-summary")).toContainText(
     `Hygiene goal: ${automaticGoal}`,
   );
@@ -757,6 +761,10 @@ test("2026 Adult Hygiene coordinates standard and additional OHE controls", asyn
     .getByRole("button", { name: "Done", exact: true })
     .click();
   await hygieneGoal.fill("Customized hygiene goal.");
+  await goalShortcut.check();
+  await expect(hygieneGoal).toHaveValue(`Customized hygiene goal.\n${automaticGoal}`);
+  await goalShortcut.uncheck();
+  await expect(hygieneGoal).toHaveValue("Customized hygiene goal.");
   await education
     .getByRole("button", { name: "Apply standard OHE", exact: true })
     .click();
@@ -874,7 +882,7 @@ test("2026 Adult Hygiene separates hygiene and dentist next-visit catalogues", a
   await hygieneVisit.press("Escape");
 
   const dentalVisit = page.getByRole("combobox", {
-    name: "Next dental visit",
+    name: "Next dentist visit",
     exact: true,
   });
   await dentalVisit.focus();

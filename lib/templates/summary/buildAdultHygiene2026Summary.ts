@@ -1,3 +1,5 @@
+import { formatPeriodontalClassification as formatClassificationLines } from "@/lib/templates/summary/formatPeriodontalClassification";
+import { bandingStatement, homeCareKnowledgeStatement, interdentalBrushGoal, periodontalRationaleLine, hveStatement } from "@/lib/templates/hygieneQuickOptions";
 import { formatNoteSection } from "@/lib/templates/summary/formatNoteSection";
 import { formatOralHygieneMethods } from "@/lib/templates/oralHygieneMethods";
 import {
@@ -6,6 +8,7 @@ import {
   orderTreatmentToothAreas,
   resolveOcclusalSplintState,
   standardOheStatement,
+  elevatedBpStatement,
 } from "@/lib/templates/adultHygiene2026";
 import {
   formatAdultHygieneTreatmentCompletedEntries,
@@ -19,11 +22,9 @@ import {
   formatHealthGingivitisBlock,
   formatPeriodontalEvidence,
   formatSmokingModifier,
-  isPeriodontalStatusCompatibleWithContext,
   periodontalPeriodontiumChoices,
   periodontalStageCriterionCatalogue,
   periodontalStageEvidence,
-  periodontalStatusChoices,
   type PeriodontalClassification,
 } from "@/lib/templates/periodontalClassification";
 import type {
@@ -435,87 +436,16 @@ function psrPocketingLine(
     .join(" ")}`;
 }
 
-export function formatPeriodontalClassification(
-  classification: PeriodontalClassification
-): string[] {
-  const diagnosisLabels = {
-    health: "Periodontal health",
-    gingivitis: "Gingivitis",
-    periodontitis: "Periodontitis",
-    other: "Other periodontal condition",
-  } as const;
-  const extentLabels = {
-    localized: "Localized",
-    generalized: "Generalized",
-    "molar-incisor": "Molar/incisor pattern",
-  } as const;
-  const diagnosis = classification.diagnosis
-    ? diagnosisLabels[classification.diagnosis]
-    : "";
-  const stageCanBeCharted = Boolean(
-    classification.diagnosis === "periodontitis" &&
-      classification.stage,
-  );
-  const gradeCanBeCharted = Boolean(
-    classification.diagnosis === "periodontitis" &&
-      classification.grade,
-  );
-  const statusCanBeCharted = Boolean(
-    classification.diagnosis === "periodontitis" &&
-      classification.status &&
-      isPeriodontalStatusCompatibleWithContext(
-        classification.status,
-        classification.gingivalHealth.context,
-        Boolean(classification.gingivalHealth.context)
-      )
-  );
-  const diagnosisParts = [
-    classification.diagnosis === "periodontitis" && classification.extent
-      ? `${extentLabels[classification.extent]} periodontitis`.toLocaleUpperCase(
-          "en-CA",
-        )
-      : classification.diagnosis === "periodontitis" ||
-        classification.diagnosis === "other"
-      ? classification.diagnosis === "periodontitis"
-        ? "PERIODONTITIS"
-        : diagnosis
-      : "",
-    stageCanBeCharted
-      ? `Stage ${classification.stage}`
-      : "",
-    gradeCanBeCharted
-      ? `Grade ${classification.grade}`
-      : "",
-  ].filter(Boolean);
-  return [
-    diagnosisParts.length
-      ? `Periodontal diagnosis: ${withTerminalPunctuation(
-          diagnosisParts.join(", ")
-        )}`
-      : "",
-    stageCanBeCharted &&
-    trimmed(classification.stageOverrideReason)
-      ? `Stage override: ${withTerminalPunctuation(
-          classification.stageOverrideReason
-        )}`
-      : "",
-    gradeCanBeCharted &&
-    trimmed(classification.gradeOverrideReason)
-      ? `Grade override: ${withTerminalPunctuation(
-          classification.gradeOverrideReason
-        )}`
-      : "",
-    statusCanBeCharted
-      ? `Periodontal status: ${withTerminalPunctuation(
-          choiceLabel(periodontalStatusChoices, classification.status)
-        )}`
-      : "",
-    statusCanBeCharted && trimmed(classification.statusComment)
-      ? `Perio status comment: ${withTerminalPunctuation(
-          classification.statusComment
-        )}`
-      : "",
-  ].filter(Boolean);
+export function formatPeriodontalClassification(classification: PeriodontalClassification): string[] {
+  return formatClassificationLines(classification, "Perio status comment");
+}
+
+function hygieneRecareWording(value: string): string {
+  return value.replace(/^(\d+)[ -]month scale$/i, "$1-month hygiene re-care");
+}
+
+function dentistRecallWording(value: string): string {
+  return value.replace(/^(\d+)[ -]month recall$/i, "$1-month dentist recall");
 }
 
 export function formatPeriodontalAssessmentFindings(
@@ -688,7 +618,7 @@ export function buildAdultHygiene2026Summary(
       ? "ALL PROPER PPE WAS WORN DURING APPT AS PER AHS AND CRDHA GUIDELINES"
       : "",
     form.hveStatementApplies
-      ? "HVE was used for all aerosol-producing procedures."
+      ? hveStatement
       : "",
   ];
 
@@ -717,6 +647,8 @@ export function buildAdultHygiene2026Summary(
     form.vitalsReadings.filter(hasValidVitalsMeasurement).length > 1
       ? formatAverageVitalsReading(form.vitalsReadings)
       : "",
+    labelledLine("BP comment", form.bpComment),
+    form.elevatedBpDiscussed ? elevatedBpStatement : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -812,12 +744,14 @@ export function buildAdultHygiene2026Summary(
       form.stainComment,
       form.stainAreas ?? [],
     ),
+    form.stainHabits.length ? `Patient reports: ${form.stainHabits.join("; ")}.` : "",
     formatAdultHygieneFindingLine(
       "Calculus",
       form.calculusChoice,
       form.calculusComment,
       form.calculusAreas ?? [],
     ),
+    form.mandibularBanding ? withTerminalPunctuation(bandingStatement) : "",
     formatAdultHygieneFindingLine(
       "Bleeding",
       form.bleedingChoice,
@@ -832,6 +766,9 @@ export function buildAdultHygiene2026Summary(
   const periodontalClassificationLines = formatPeriodontalClassification(
     form.periodontalClassification
   );
+  if (form.periodontalClassification.diagnosis === "periodontitis") {
+    periodontalClassificationLines.push(periodontalRationaleLine(form.periodontalRationale));
+  }
   const periodontalScreening = [
     psrPocketingLine(form.psrPocketing),
     labelledLine("Recession", form.recession),
@@ -873,6 +810,10 @@ export function buildAdultHygiene2026Summary(
         ),
       ];
 
+  if (form.supplementalCariesFactors.length) {
+    cariesRisk.push(labelledLine("Additional caries factors (unscored)", form.supplementalCariesFactors.join("; ")));
+  }
+
   const currentHabits = [
     trimmed(form.flossingFrequency),
     trimmed(form.brushingFrequency),
@@ -907,6 +848,7 @@ export function buildAdultHygiene2026Summary(
     labelledLine("OHE notes", form.oheNotes),
   ];
   const hygieneGoal = [
+    form.interdentalGoalSelected ? labelledLine("- Hygiene goal", interdentalBrushGoal) : "",
     labelledLine("- Hygiene goal", form.hygieneGoal)
       .split(/\r?\n/)
       .map((line, index) =>
@@ -1004,26 +946,26 @@ export function buildAdultHygiene2026Summary(
   ];
 
   const hygieneFollowUp = [
-    labelledLine("Recommended Hygiene Interval", form.hygieneInterval),
+    labelledLine("Recommended Hygiene Interval", hygieneRecareWording(form.hygieneInterval)),
     labelledLine(
       "Recommended hygiene interval comments",
       form.hygieneIntervalComments
     ),
-    labelledLine("Next Hygiene Visit", form.nextVisit),
+    labelledLine("Next Hygiene Visit", hygieneRecareWording(form.nextVisit)),
     trimmed(form.dateBooked)
       ? `Hygiene Date Booked: ${trimmed(form.dateBooked)}`
       : "",
   ];
 
   const recareFollowUp = [
-    labelledLine("Recommended Recare Interval", form.recallInterval),
+    labelledLine("Recommended dentist recall interval", dentistRecallWording(form.recallInterval)),
     labelledLine(
-      "Recommended recare interval comments",
+      "Recommended dentist recall interval comments",
       form.recallIntervalComments,
     ),
-    labelledLine("Next Dental Visit", form.dentalNextVisit),
+    labelledLine("Next Dentist Visit", dentistRecallWording(form.dentalNextVisit)),
     trimmed(form.dentalDateBooked)
-      ? `Dental Date Booked: ${trimmed(form.dentalDateBooked)}`
+      ? `Dentist Date Booked: ${trimmed(form.dentalDateBooked)}`
       : "",
   ];
 
@@ -1056,7 +998,10 @@ export function buildAdultHygiene2026Summary(
         ]
       : []),
     [formatNoteSection("Caries Risk", cariesRisk)],
-    [formatNoteSection("Oral Hygiene Methods", formatOralHygieneMethods(form))],
+    [formatNoteSection("Oral Hygiene Methods", [
+      ...formatOralHygieneMethods(form),
+      form.homeCareKnowledge ? withTerminalPunctuation(homeCareKnowledgeStatement) : "",
+    ])],
     ...(includesHygiene
       ? [
           [formatNoteSection("Oral Hygiene Habits", oralHygieneHabits)],
@@ -1080,11 +1025,11 @@ export function buildAdultHygiene2026Summary(
     ...(output === "hygiene" ? [appliancesAndHistory] : []),
     ...(output === "complete"
       ? [
-          [formatNoteSection("Dental Follow-up", recareFollowUp)],
+          [formatNoteSection("Dentist Follow-up", recareFollowUp)],
           [formatNoteSection("Hygiene Follow-up", hygieneFollowUp)],
         ]
       : output === "recare"
-        ? [[formatNoteSection("Dental Follow-up", recareFollowUp)]]
+        ? [[formatNoteSection("Dentist Follow-up", recareFollowUp)]]
         : [[formatNoteSection("Hygiene Follow-up", hygieneFollowUp)]]),
   ]
     .map((group) => group.filter(Boolean))

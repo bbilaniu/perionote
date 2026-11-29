@@ -18,6 +18,43 @@ describe.each([
     buildSummary: buildAdolescentHygiene2026Summary,
   },
 ])("2026 $template output formatting", ({ createForm, buildSummary }) => {
+  it("combines the selected status with stage and grade while keeping supporting details on their own lines", () => {
+    const form = createForm();
+    Object.assign(form.periodontalClassification, {
+      diagnosis: "periodontitis", stage: "I", grade: "B", status: "stable",
+    });
+    Object.assign(form.periodontalRationale, { enabled: true, cal: "2", probingDepth: "3" });
+    expect(buildSummary(form)).toBe(`Periodontal Diagnosis
+  Periodontal diagnosis and status: Stable PERIODONTITIS, Stage I, Grade B.
+  Periodontal rationale: CAL 2 mm, probing depth up to 3 mm.`);
+
+    form.periodontalClassification.status = "unstable-recurrent";
+    form.periodontalClassification.statusComment = "Synthetic review comment.";
+    expect(buildSummary(form)).toBe(`Periodontal Diagnosis
+  Periodontal diagnosis and status: PERIODONTITIS, Stage I, Grade B (unstable/recurrent).
+  Perio status comment: Synthetic review comment.
+  Periodontal rationale: CAL 2 mm, probing depth up to 3 mm.`);
+  });
+
+  it("keeps supplemental factors separate from the assessment and documents only selected rationale", () => {
+    const form = createForm();
+    form.supplementalCariesFactors = ["Crowding", "Inadequate home care"];
+    expect(buildSummary(form)).toBe("Caries Risk\n  Additional caries factors (unscored): Crowding; Inadequate home care.");
+    form.cambra123Assessment.completionStatus = "complete";
+    expect(buildSummary(form)).toContain("score: 0");
+    form.periodontalClassification.diagnosis = "periodontitis";
+    form.periodontalClassification.status = "active";
+    form.periodontalRationale.enabled = true;
+    expect(buildSummary(form)).toContain("Periodontal diagnosis and status: Active PERIODONTITIS.");
+    expect(buildSummary(form)).not.toContain("Periodontal rationale:");
+    Object.assign(form.periodontalRationale, { cal: "2–3", teethLost: "0", diabetes: "No diabetes" });
+    form.periodontalClassification.status = "stable";
+    expect(buildSummary(form)).toContain("Periodontal diagnosis and status: Stable PERIODONTITIS.");
+    expect(buildSummary(form)).toContain("Periodontal rationale: CAL 2–3 mm, 0 teeth lost due to periodontitis, diabetes status: no diabetes.");
+    form.periodontalRationale.enabled = false;
+    expect(buildSummary(form)).not.toContain("Periodontal rationale:");
+  });
+
   it("groups occlusion and appliance history with indented paragraphs in each output", () => {
     const form = createForm();
     Object.assign(form, {
@@ -189,12 +226,12 @@ Oral Hygiene Education
 Hygiene Goal
   - Hygiene goal: Synthetic home-care goal.
 
-Dental Follow-up
-  Recommended Recare Interval: 6-month recall.
-  Next Dental Visit: Synthetic dental follow-up.
+Dentist Follow-up
+  Recommended dentist recall interval: 6-month dentist recall.
+  Next Dentist Visit: Synthetic dental follow-up.
 
 Hygiene Follow-up
-  Recommended Hygiene Interval: 4-month scale.
+  Recommended Hygiene Interval: 4-month hygiene re-care.
   Next Hygiene Visit: Synthetic hygiene follow-up.`);
   });
 
@@ -377,21 +414,19 @@ Hygiene Follow-up
 
 Current periodontal condition: GINGIVAL INFLAMMATION - PATIENT WITH HISTORY OF PERIODONTITIS
   Health/Gingivitis override: Synthetic condition reason.
-  Periodontal diagnosis: LOCALIZED PERIODONTITIS, Stage II, Grade B.
+  Periodontal diagnosis and status: LOCALIZED PERIODONTITIS, Stage II, Grade B (in remission/control).
   Stage override: Synthetic stage reason
   Synthetic continuation.
   Grade override: Synthetic grade reason.
-  Periodontal status: Periodontal disease remission/control.
   Perio status comment: Synthetic status comment.`);
 
       form.periodontalClassification.gingivalHealth.context = "";
       form.periodontalClassification.gingivalHealth.periodontium = "";
       expect(buildSummary(form, { output })).toBe(`Periodontal Diagnosis
-  Periodontal diagnosis: LOCALIZED PERIODONTITIS, Stage II, Grade B.
+  Periodontal diagnosis and status: LOCALIZED PERIODONTITIS, Stage II, Grade B (in remission/control).
   Stage override: Synthetic stage reason
   Synthetic continuation.
   Grade override: Synthetic grade reason.
-  Periodontal status: Periodontal disease remission/control.
   Perio status comment: Synthetic status comment.`);
       expect(buildSummary(form, { output: "recare" })).toBe("");
     });
