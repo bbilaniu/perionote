@@ -1,5 +1,8 @@
 "use client";
 
+import { NativeChoiceControl } from "@/components/forms/NativeChoiceControl";
+import { homeCareKnowledgeStatement, interdentalBrushGoal } from "@/lib/templates/hygieneQuickOptions";
+import { EducationTopicShortcuts, FlossingGoalCheckbox, PeriodontalRationaleControl } from "@/components/templates/shared/HygieneQuickControls";
 import { OralHygieneMethodsControl } from "@/components/templates/shared/OralHygieneMethodsControl";
 import { oralHygieneMethodsDraftArrayItemShapes } from "@/lib/templates/oralHygieneMethods";
 import {
@@ -49,6 +52,7 @@ import {
 import { isDesensitizingRemineralizingProductMetadata } from "@/lib/catalogues/catalogue";
 import {
   createStandardTreatmentEntriesFromCatalogue,
+  syncDerivedOheTreatmentDetails,
   treatmentCompletedEntryIdentity,
 } from "@/lib/templates/adultHygieneTreatment";
 import { matchesDraftShape } from "@/lib/templates/localDrafts";
@@ -440,7 +444,13 @@ export function AdolescentHygieneTemplate({
     key: TKey,
     value: AdolescentHygieneForm[TKey],
   ) {
-    setForm((current) => ({ ...current, [key]: value }));
+    setForm((current) => {
+      const next = { ...current, [key]: value };
+      if (["ohiTechniques", "oheNotes"].includes(key)) {
+        next.treatmentCompleted = syncDerivedOheTreatmentDetails(next.treatmentCompleted, buildAdolescentOheTreatmentRecap(next));
+      }
+      return next;
+    });
     setCopyMessage("");
     if (key === "patientId" && String(value).trim()) setPatientIdError("");
     if (
@@ -722,20 +732,34 @@ export function AdolescentHygieneTemplate({
               </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <CheckboxField
-                id="adolescent-class5"
-                label="Class 5 indicators checked"
-                checked={form.class5IndicatorsChecked}
-                onChange={(value) =>
-                  updateField("class5IndicatorsChecked", value)
-                }
-              />
+            <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3">
+              <div className="self-center">
+                <CheckboxField
+                  id="adolescent-class5"
+                  label="Class 5 indicators checked"
+                  checked={form.class5IndicatorsChecked}
+                  onChange={(value) =>
+                    updateField("class5IndicatorsChecked", value)
+                  }
+                />
+              </div>
               <TextField
                 id="adolescent-miele-codes"
                 label="Miele sterilization codes"
                 value={form.mieleCodes}
                 onChange={(value) => updateField("mieleCodes", value)}
+              />
+              <CheckboxField
+                id="adolescent-ppe"
+                label="All proper PPE was worn during the appointment as per AHS and CRDHA guidelines"
+                checked={form.properPpeWorn}
+                onChange={(value) => updateField("properPpeWorn", value)}
+              />
+              <CheckboxField
+                id="adolescent-hve"
+                label="HVE used for all aerosol-producing procedures"
+                checked={form.hveStatementApplies}
+                onChange={(value) => updateField("hveStatementApplies", value)}
               />
             </div>
           </Section>
@@ -754,6 +778,8 @@ export function AdolescentHygieneTemplate({
             />
             <AdultHygieneCalculusControl
               id="adolescent-hygiene-calculus"
+              banding={form.mandibularBanding}
+              onBandingChange={(value) => updateField("mandibularBanding", value)}
               choice={form.calculusChoice}
               areas={form.calculusAreas}
               comment={form.calculusComment}
@@ -785,6 +811,9 @@ export function AdolescentHygieneTemplate({
             description="Uses the same structured assessment, suggestions, staging, grading, and status workflow as the 2021 Adult Hygiene form."
           >
             <PeriodontalClassificationControl
+              rationaleControl={<PeriodontalRationaleControl
+                value={form.periodontalRationale}
+                onChange={(value) => updateField("periodontalRationale", value)} />}
               value={form.periodontalClassification}
               onChange={(value) =>
                 updateField("periodontalClassification", value)
@@ -793,6 +822,10 @@ export function AdolescentHygieneTemplate({
           </Section>
 
           <Section title="Oral Hygiene Instruction">
+            <NativeChoiceControl type="checkbox" className="min-h-11 px-3" checked={form.homeCareKnowledge}
+              onChange={(value) => updateField("homeCareKnowledge", value)}>
+              {homeCareKnowledgeStatement}
+            </NativeChoiceControl>
             <OralHygieneMethodsControl
               value={form}
               onChange={updateField}
@@ -817,6 +850,8 @@ export function AdolescentHygieneTemplate({
                 />
               }
             />
+            <EducationTopicShortcuts topics={form.ohiTechniques}
+              onChange={(topics) => updateField("ohiTechniques", topics)} />
             <FixedChoiceMultiCombobox
               id="adolescent-ohi-techniques"
               label="OHI techniques reviewed"
@@ -962,6 +997,7 @@ export function AdolescentHygieneTemplate({
               />
             </div>
             <TreatmentCompletedList
+              showEmergencyExam
               entries={form.treatmentCompleted}
               oheRecap={buildAdolescentOheTreatmentRecap(form)}
               onApplyStandard={applyStandardTreatment}
@@ -982,6 +1018,12 @@ export function AdolescentHygieneTemplate({
                 setForm((current) => ({ ...current, ...localAnesthesia }))
               }
             />
+            <FlossingGoalCheckbox goal={form.nextVisitGoal}
+              onChange={(value) => updateField("nextVisitGoal", value)} />
+            <NativeChoiceControl type="checkbox" className="min-h-11" checked={form.interdentalGoalSelected}
+              onChange={(value) => updateField("interdentalGoalSelected", value)}>
+              {interdentalBrushGoal}
+            </NativeChoiceControl>
             <TextareaField
               id="adolescent-next-visit-goal"
               label="Goal for next visit"
@@ -997,16 +1039,10 @@ export function AdolescentHygieneTemplate({
               value={form.comments}
               onChange={(value) => updateField("comments", value)}
             />
-            <CheckboxField
-              id="adolescent-ppe"
-              label="All proper PPE was worn during the appointment as per AHS and CRDHA guidelines"
-              checked={form.properPpeWorn}
-              onChange={(value) => updateField("properPpeWorn", value)}
-            />
             <div className="grid gap-4 md:grid-cols-2">
               <CatalogueCombobox
                 id="adolescent-recall-interval"
-                label="Recall interval"
+                label="Recommended dentist recall interval"
                 catalogueKey="scheduling.recall-interval"
                 value={form.recallInterval}
                 onChange={(value) => updateField("recallInterval", value)}

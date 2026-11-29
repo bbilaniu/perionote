@@ -480,8 +480,9 @@ test("Adult Hygiene enforces copy requirements and supports independent consent 
       .evaluateAll((controls) => controls.map((control) => control.id))
   ).resolves.toEqual([
     "adult-hygiene-class5",
-    "adult-hygiene-ppe",
     "adult-hygiene-miele-codes",
+    "adult-hygiene-ppe",
+    "adult-hygiene-hve",
     "adult-hygiene-consent-patient",
     "adult-hygiene-consent-parent",
     "adult-hygiene-consent-guardian",
@@ -657,7 +658,7 @@ test("Adult Hygiene demo output survives reload and reset preserves its draft", 
     /Treatment completed today: Synthetic scaling — Q2, Q3, teeth 14–16; Synthetic polishing — maxilla/
   );
   await expect(page.locator("#adult-hygiene-summary")).toHaveValue(
-    /Recommended Recare Interval: 6-month recall\./
+    /Recommended dentist recall interval: 6-month recall\./
   );
   await expect(
     page.getByRole("heading", { name: "Caries Risk Assessment", exact: true })
@@ -1358,7 +1359,7 @@ test("Adult Hygiene shows treated-periodontitis context only with treated suppor
   await page.goto(adultHygieneUrl);
 
   await expect(
-    page.getByLabel("Current periodontal status", { exact: true })
+    page.getByRole("group", { name: "Current periodontal status", exact: true })
   ).toHaveCount(0);
   await expect(
     page.getByLabel("Periodontal status comment", { exact: true })
@@ -1387,7 +1388,7 @@ test("Adult Hygiene shows treated-periodontitis context only with treated suppor
     page.getByLabel("Treated-periodontitis context", { exact: true })
   ).toHaveCount(0);
   await expect(
-    page.getByLabel("Current periodontal status", { exact: true })
+    page.getByRole("group", { name: "Current periodontal status", exact: true })
   ).toBeVisible();
   await expect(
     page.getByLabel("Periodontal status comment", { exact: true })
@@ -1420,7 +1421,7 @@ test("Adult Hygiene shows treated-periodontitis context only with treated suppor
     "xpath=ancestor::section[1]"
   );
   await expect(
-    currentClinicalConditionSection.getByLabel("Current periodontal status", {
+    currentClinicalConditionSection.getByRole("group", { name: "Current periodontal status",
       exact: true,
     })
   ).toBeVisible();
@@ -1470,37 +1471,19 @@ test("Adult Hygiene shows treated-periodontitis context only with treated suppor
   await expect(
     page.getByLabel("Treated-periodontitis context", { exact: true })
   ).toBeVisible();
-  await page.locator("#adult-hygiene-periodontal-status").click();
-  await page
-    .getByRole("option", {
-      name: "Unstable/recurrent periodontitis",
-      exact: true,
-    })
-    .click();
+  const status = currentClinicalConditionSection.getByRole("group", { name: "Current periodontal status" });
+  await status.getByRole("radio", { name: "Unstable/recurrent periodontitis", exact: true }).check();
   await page
     .getByRole("button", { name: "Apply suggestion", exact: true })
     .click();
-  await expect(
-    page.locator("#adult-hygiene-periodontal-status")
-  ).toHaveAttribute("data-value", "");
-  await page.locator("#adult-hygiene-periodontal-status").click();
-  await expect(
-    page.getByRole("option", {
-      name: "Unstable/recurrent periodontitis",
-      exact: true,
-    })
-  ).toHaveCount(0);
-  await page
-    .getByRole("option", {
-      name: "Periodontal disease stability",
-      exact: true,
-    })
-    .click();
+  await expect(status.getByRole("radio", { name: "Not assessed / insufficient information" })).toBeChecked();
+  await expect(status.getByRole("radio", { name: "Unstable/recurrent periodontitis" })).toHaveCount(0);
+  await status.getByRole("radio", { name: "Stable", exact: true }).check();
   await page
     .getByLabel("Periodontal status comment")
     .fill("Stable on current maintenance interval");
   await expect(page.locator("#adult-hygiene-summary")).toHaveValue(
-    /Current periodontal condition: HEALTH - SUCCESSFULLY TREATED, STABLE PERIODONTITIS PATIENT[\s\S]*Periodontal status: Periodontal disease stability\.[\s\S]*Periodontal status comment: Stable on current maintenance interval\./
+    /Current periodontal condition: HEALTH - SUCCESSFULLY TREATED, STABLE PERIODONTITIS PATIENT[\s\S]*Periodontal diagnosis and status: Stable [^\n]*PERIODONTITIS[^\n]*\.[\s\S]*Periodontal status comment: Stable on current maintenance interval\./
   );
 
   await page.locator("#adult-hygiene-periodontal-diagnosis").click();
@@ -1508,20 +1491,20 @@ test("Adult Hygiene shows treated-periodontitis context only with treated suppor
     .getByRole("option", { name: "Periodontal health", exact: true })
     .click();
   await expect(
-    page.getByLabel("Current periodontal status", { exact: true })
+    page.getByRole("group", { name: "Current periodontal status", exact: true })
   ).toHaveCount(0);
   await expect(
     page.getByLabel("Periodontal status comment", { exact: true })
   ).toHaveCount(0);
   await expect(page.locator("#adult-hygiene-summary")).not.toHaveValue(
-    /Periodontal status:/
+    /Periodontal diagnosis and status:/
   );
   await page.locator("#adult-hygiene-periodontal-diagnosis").click();
   await page
     .getByRole("option", { name: "Gingivitis", exact: true })
     .click();
   await expect(
-    page.getByLabel("Current periodontal status", { exact: true })
+    page.getByRole("group", { name: "Current periodontal status", exact: true })
   ).toHaveCount(0);
   await expect(
     page.getByLabel("Periodontal status comment", { exact: true })
@@ -1531,7 +1514,7 @@ test("Adult Hygiene shows treated-periodontitis context only with treated suppor
     .getByRole("option", { name: "Other periodontal condition", exact: true })
     .click();
   await expect(
-    page.getByLabel("Current periodontal status", { exact: true })
+    page.getByRole("group", { name: "Current periodontal status", exact: true })
   ).toHaveCount(0);
   await expect(
     page.getByLabel("Periodontal status comment", { exact: true })
@@ -1541,13 +1524,13 @@ test("Adult Hygiene shows treated-periodontitis context only with treated suppor
     .getByRole("option", { name: "Not assessed", exact: true })
     .click();
   await expect(
-    page.getByLabel("Current periodontal status", { exact: true })
+    page.getByRole("group", { name: "Current periodontal status", exact: true })
   ).toHaveCount(0);
   await expect(
     page.getByLabel("Periodontal status comment", { exact: true })
   ).toHaveCount(0);
   await expect(page.locator("#adult-hygiene-summary")).not.toHaveValue(
-    /Periodontal status:/
+    /Periodontal diagnosis and status:/
   );
   await page.locator("#adult-hygiene-periodontal-diagnosis").click();
   await page
@@ -2313,10 +2296,8 @@ test("Adult Hygiene charts selected periodontal classifications with optional ov
   expect(overrideBox!.x).toBeGreaterThan(stageBox!.x);
   expect(Math.abs(overrideBox!.y - stageBox!.y)).toBeLessThan(2);
   expect(Math.abs(stageBox!.width - gradeBox!.width)).toBeLessThan(2);
-  expect(Math.abs(gradeBox!.width - statusBox!.width)).toBeLessThan(2);
-  expect(statusCommentBox!.x).toBeGreaterThan(statusBox!.x);
-  expect(Math.abs(statusCommentBox!.y - statusBox!.y)).toBeLessThan(2);
-  expect(Math.abs(statusCommentBox!.width - statusBox!.width)).toBeLessThan(2);
+  expect(statusBox!.width).toBeGreaterThanOrEqual(gradeBox!.width);
+  expect(statusCommentBox!.y).toBeGreaterThan(statusBox!.y + statusBox!.height);
   await expect(page.locator("#adult-hygiene-summary")).toHaveValue(
     /Stage IV/
   );
@@ -2641,10 +2622,10 @@ test("Adult Hygiene keeps compliance and interval comments independent", async (
     .getByLabel("Oral hygiene compliance", { exact: true })
     .fill("Good");
   await page
-    .getByLabel("Recommended recare interval comments", { exact: true })
+    .getByLabel("Recommended dentist recall interval comments", { exact: true })
     .fill("Synthetic recall context");
   await page
-    .getByLabel("Recommended recare interval", { exact: true })
+    .getByLabel("Recommended dentist recall interval", { exact: true })
     .fill("6-month recall");
   await page
     .getByLabel("Recommended hygiene interval comments", { exact: true })
@@ -2654,6 +2635,6 @@ test("Adult Hygiene keeps compliance and interval comments independent", async (
     .fill("4-month scale");
 
   await expect(page.locator("#adult-hygiene-summary")).toHaveValue(
-    /Oral hygiene compliance: Good\.[\s\S]*Oral hygiene compliance comment: Synthetic compliance context\.[\s\S]*Recommended Recare Interval: 6-month recall\.[\s\S]*Recommended recare interval comments: Synthetic recall context\.[\s\S]*Recommended Hygiene Interval: 4-month scale\.[\s\S]*Recommended hygiene interval comments: Synthetic hygiene context\./
+    /Oral hygiene compliance: Good\.[\s\S]*Oral hygiene compliance comment: Synthetic compliance context\.[\s\S]*Recommended dentist recall interval: 6-month recall\.[\s\S]*Recommended dentist recall interval comments: Synthetic recall context\.[\s\S]*Recommended Hygiene Interval: 4-month scale\.[\s\S]*Recommended hygiene interval comments: Synthetic hygiene context\./
   );
 });

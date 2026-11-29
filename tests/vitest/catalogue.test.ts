@@ -92,11 +92,12 @@ describe("local catalogues", () => {
         (item) => item.label,
       ),
     ).toEqual([
-      "Nothing",
+      "No concerns reported",
       "Patient presents for periodic examination/recare",
       "Sore gums upon brushing/flossing",
       "Dissatisfaction with the appearance of teeth due to yellowing/stain",
       "Food catches between teeth",
+      "Patient reports generalized dentinal hypersensitivity related to a history of clenching and previous hard brushing",
       "Sensitivity to hot and cold",
     ]);
 

@@ -1,3 +1,4 @@
+import { bandingStatement, homeCareKnowledgeStatement, interdentalBrushGoal, periodontalRationaleLine, hveStatement } from "@/lib/templates/hygieneQuickOptions";
 import { formatNoteSection } from "@/lib/templates/summary/formatNoteSection";
 import { formatOralHygieneMethods } from "@/lib/templates/oralHygieneMethods";
 import type {
@@ -170,6 +171,7 @@ export function buildAdolescentHygieneSummary(
       form.calculusComment,
       form.calculusAreas,
     ),
+    form.mandibularBanding ? withTerminalPunctuation(bandingStatement) : "",
     yesNoLine(
       "Intraoral Images",
       form.intraoralImagesStatus,
@@ -189,6 +191,8 @@ export function buildAdolescentHygieneSummary(
   const periodontalDiagnosis = [
     formatHealthGingivitisBlock(form.periodontalClassification),
     ...formatPeriodontalClassification(form.periodontalClassification),
+    form.periodontalClassification.diagnosis === "periodontitis"
+      ? periodontalRationaleLine(form.periodontalRationale) : "",
   ];
 
   const ohi = [
@@ -241,6 +245,7 @@ export function buildAdolescentHygieneSummary(
       form.informationRelayedStatus,
       form.informationRelayedDetails,
     ),
+    form.interdentalGoalSelected ? lineWithDetails("Goal for next visit", interdentalBrushGoal) : "",
     lineWithDetails("Goal for next visit", form.nextVisitGoal),
   ];
 
@@ -249,7 +254,8 @@ export function buildAdolescentHygieneSummary(
     form.properPpeWorn
       ? "-ALL PROPER PPE WAS WORN DURING APPT AS PER AHS AND CRDHA GUIDELINES"
       : "",
-    lineWithDetails("Recall Interval", form.recallInterval),
+    form.hveStatementApplies ? hveStatement : "",
+    lineWithDetails("Recommended dentist recall interval", form.recallInterval),
     lineWithDetails("Hygiene Interval", form.hygieneInterval),
     lineWithDetails("Next Visit", form.nextVisit),
     trimmed(form.dateBooked) ? `Date Booked: ${trimmed(form.dateBooked)}` : "",
@@ -263,7 +269,10 @@ export function buildAdolescentHygieneSummary(
     group(patientSpecificStageEvidence),
     group(patientSpecificGradeEvidence),
     formatNoteSection("Periodontal Diagnosis", periodontalDiagnosis),
-    formatNoteSection("Oral Hygiene Methods", formatOralHygieneMethods(form)),
+    formatNoteSection("Oral Hygiene Methods", [
+      ...formatOralHygieneMethods(form),
+      form.homeCareKnowledge ? withTerminalPunctuation(homeCareKnowledgeStatement) : "",
+    ]),
     formatNoteSection("Oral Hygiene and Education", ohi),
     formatNoteSection("Appliances and Relevant History", appliances),
     formatNoteSection("Treatment", treatment),

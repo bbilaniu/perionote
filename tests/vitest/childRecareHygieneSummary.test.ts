@@ -142,12 +142,12 @@ describe("buildChildRecareHygieneSummary", () => {
     expect(combined).toContain(
       "Fluoride: Yes — Oral Science Inc. FluoriMax 2.5% NaF Varnish.",
     );
-    expect(dentist).toContain("Recall interval: 6-month recall.");
+    expect(dentist).toContain("Recommended dentist recall interval: 6-month recall.");
     expect(dentist).not.toContain("HYGIENE");
     expect(dentist).not.toContain("Hygiene interval:");
     expect(hygienist).toContain("Hygiene interval: 6-month scale.");
     expect(hygienist).not.toContain("DENTAL EXAM");
-    expect(hygienist).not.toContain("Recall interval:");
+    expect(hygienist).not.toContain("Recommended dentist recall interval:");
   });
 
   it("includes the 24-hour note start in generated output", () => {

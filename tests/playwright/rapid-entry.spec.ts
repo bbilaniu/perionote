@@ -762,3 +762,111 @@ for (const width of [1600, 390]) {
     ).toBeVisible();
   });
 }
+
+test("periodontal rationale has its own row between status and comment and matches the other controls", async ({ page }) => {
+  await openRapid(page);
+  await choose(page, "Periodontal diagnosis category", "Periodontitis / history of periodontitis");
+  const status = group(page, "Current periodontal status");
+  await expect(page.getByRole("checkbox", { name: /^(Active|Stable)$/ })).toHaveCount(0);
+  await expect(status.getByRole("radio", { name: "Not assessed / insufficient information" })).toBeChecked();
+  const button = (name: string | RegExp) => page.getByRole("checkbox", { name, exact: true }).locator("..");
+  for (const width of [1600, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const reference = await button("Electric").boundingBox();
+    expect(reference).not.toBeNull();
+    for (const name of [
+      "Include rationale in note",
+      /Discussed and demonstrated interproximal brush technique/, /Discussed causes of dentinal hypersensitivity/,
+      /Patient will start flossing/, /Patient will start using interdental brushes/,
+    ]) {
+      const label = button(name);
+      await expect(label).toHaveCSS("min-height", `${reference!.height}px`);
+      const bounds = await label.boundingBox();
+      expect(bounds!.height).toBeGreaterThanOrEqual(reference!.height);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width);
+    }
+    const rationale = page.getByRole("checkbox", { name: "Include rationale in note" });
+    const cal = page.getByLabel("Clinical attachment loss (mm or range)", { exact: true });
+    await expect(cal).toBeHidden();
+    await rationale.check();
+    const toggleBox = (await button("Include rationale in note").boundingBox())!;
+    const stable = status.getByRole("radio", { name: "Stable", exact: true });
+    const stableBox = (await stable.locator("..").boundingBox())!;
+    expect(toggleBox.height).toBe(stableBox.height);
+    const statusBox = (await status.boundingBox())!;
+    expect(toggleBox.x).toBe(statusBox.x);
+    const heading = (await page.getByRole("heading", { name: "Periodontal rationale (optional)", exact: true }).boundingBox())!;
+    expect(heading.y - (statusBox.y + statusBox.height)).toBeGreaterThan(toggleBox.y - (heading.y + heading.height));
+    expect(toggleBox.y).toBeGreaterThan(heading.y + heading.height);
+    const gradeBox = (await group(page, "Periodontitis grade").boundingBox())!;
+    expect(stableBox.y).toBeGreaterThan(gradeBox.y + gradeBox.height);
+    await expect(stable).not.toBeChecked();
+    const calBox = (await cal.boundingBox())!;
+    expect(calBox.y).toBeGreaterThanOrEqual(toggleBox.y + toggleBox.height);
+    const depthBox = (await page.getByLabel("Maximum probing depth (mm)", { exact: true }).boundingBox())!;
+    if (width === 1600) expect(depthBox.x).toBeGreaterThan(calBox.x);
+    else expect(depthBox.y).toBeGreaterThan(calBox.y);
+    const lastField = (await page.locator("#rationale-diabetes").boundingBox())!;
+    const comment = (await page.getByText("Periodontal status comment", { exact: true }).boundingBox())!;
+    expect(comment.y).toBeGreaterThan(lastField.y + lastField.height);
+    await rationale.uncheck();
+    await expect(cal).toBeHidden();
+  }
+});
+
+test("quick documentation carries between entry modes and restores from a draft", async ({ page }, testInfo) => {
+  await openRapid(page);
+  await page.getByRole("textbox", { name: "Patient ID", exact: true }).fill("SYNTHETIC-QUICK-DRAFT");
+  const knowledgeCheckbox = { name: /Patient presents with potential for enhanced knowledge/ };
+  await page.getByRole("region", { name: "Oral Hygiene", exact: true })
+    .locator("h2 + label").getByRole("checkbox", knowledgeCheckbox).check();
+  await choose(page, "Periodontal diagnosis category", "Periodontitis / history of periodontitis");
+  await group(page, "Current periodontal status").getByRole("radio", { name: "Active", exact: true }).check();
+  await group(page, "Current periodontal status").getByRole("radio", { name: "Stable", exact: true }).check();
+  await expect(group(page, "Current periodontal status").getByRole("radio", { name: "Active", exact: true })).not.toBeChecked();
+  await page.getByRole("checkbox", { name: "Include rationale in note" }).check();
+  await page.getByLabel("Maximum probing depth (mm)", { exact: true }).fill("4");
+  await page.getByLabel("BP comment", { exact: true }).fill("Synthetic repeat reading");
+  await page.getByRole("checkbox", {
+    name: "Discussed elevated BP. Patient advised to see their PHP.",
+    exact: true,
+  }).check();
+  await page.getByRole("checkbox", { name: "Drinking tea often" }).check();
+  await page.getByRole("checkbox", { name: "Localized banding on mandibular anterior teeth" }).check();
+  await page.getByText("Caries risk assessment details", { exact: true }).click();
+  const assessmentFactors = group(page, "CAMBRA123 assessment factors");
+  const unscoredFactors = assessmentFactors.getByRole("group", { name: "Additional caries factors (unscored)" });
+  await expect(unscoredFactors).toBeHidden();
+  await assessmentFactors.getByRole("button", { name: /CAMBRA123 assessment factors/ }).click();
+  await expect(unscoredFactors.getByRole("checkbox", { name: "Recession", exact: true })).toHaveCount(0);
+  await unscoredFactors.getByLabel("Crowding").check();
+  await expect(assessmentFactors.getByRole("button", { name: /CAMBRA123 assessment factors/ })).toContainText("Not calculated");
+  await unscoredFactors.screenshot({ path: testInfo.outputPath("unscored-caries-factors.png") });
+  await page.getByRole("checkbox", { name: /Patient will start using interdental brushes/ }).check();
+  const flossingGoal = page.getByRole("checkbox", { name: /Patient will start flossing at least/ });
+  await flossingGoal.check();
+  await page.getByRole("checkbox", { name: "Emergency exam", exact: true }).check();
+  const preview = page.locator("#adult-hygiene-summary");
+  await expect(preview).toHaveValue(/Periodontal diagnosis and status: Stable PERIODONTITIS\.[\s\S]*Periodontal rationale: probing depth up to 4 mm\./);
+  await expect(preview).toHaveValue(/BP comment: Synthetic repeat reading\.[\s\S]*Patient was informed/);
+  expect(await preview.inputValue()).toContain(
+    "Patient was informed that today's blood pressure readings were elevated and was advised to follow up with their regular physician for further screening and blood pressure management. Patient expressed intent to follow up as soon as possible.",
+  );
+  await expect(preview).toHaveValue(/Additional caries factors \(unscored\): Crowding\./);
+  await expect(preview).not.toHaveValue(/CAMBRA123/);
+  await assessmentFactors.getByRole("checkbox", { name: /Exposed tooth roots \(Recessions\)/ }).check();
+  await expect(preview).toHaveValue(/Exposed tooth roots \(Recessions\)/);
+  await expect(preview).toHaveValue(/Treatment completed today: Emergency exam/i);
+  await page.getByRole("radio", { name: "Detailed", exact: true }).check();
+  await expect(flossingGoal).toBeChecked();
+  await expect(page.getByRole("group", { name: "Current periodontal status", exact: true })
+    .getByRole("radio", { name: "Stable", exact: true })).toBeChecked();
+  await expect(preview).toHaveValue(/Periodontal diagnosis and status: Stable PERIODONTITIS\.[\s\S]*Periodontal rationale: probing depth up to 4 mm\./);
+  await expect(page.locator("#template-section-oral-hygiene-and-education > header + label")
+    .getByRole("checkbox", knowledgeCheckbox)).toBeChecked();
+  await expect(page.getByLabel("BP comment", { exact: true })).toHaveValue("Synthetic repeat reading");
+  await page.locator("#adult-hygiene-bp-comment").locator("xpath=../..").screenshot({ path: testInfo.outputPath("bp-quick-documentation.png") });
+  await page.reload();
+  await expect(page.getByLabel("BP comment", { exact: true })).toHaveValue("Synthetic repeat reading");
+  await expect(page.getByRole("checkbox", { name: "Emergency exam", exact: true })).toBeChecked();
+});

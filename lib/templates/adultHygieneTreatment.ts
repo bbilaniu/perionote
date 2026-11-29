@@ -10,6 +10,7 @@ export type HygieneProcedureKind =
   | "polish"
   | "radiograph"
   | "recare-exam"
+  | "emergency-exam"
   | "np-exam"
   | "ohe"
   | "product-application";

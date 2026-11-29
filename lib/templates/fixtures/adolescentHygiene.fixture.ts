@@ -1,8 +1,8 @@
-import { createEmptyOralHygieneMethods } from "@/lib/templates/oralHygieneMethods";
+import { createEmptyAdolescentHygieneForm } from "@/lib/templates/adolescentHygiene";
 import type { AdolescentHygieneForm } from "@/lib/templates/adolescentHygiene";
 
 export const adolescentHygieneFixture: AdolescentHygieneForm = {
-  ...createEmptyOralHygieneMethods(),
+  ...createEmptyAdolescentHygieneForm(),
   patientId: "TEST-ADOLESCENT-001",
   dentist: "Dr. Example",
   rdh: "Example RDH",

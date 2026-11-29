@@ -81,7 +81,7 @@ test("adolescent synthetic demo generates and copies the mapped note", async ({
     /Treatment completed today: 2BW; Dentist Recall Exam; 0\.5U scale with hand and power instrumentation — full mouth; Selective polish — full mouth; OHE; FluoriMax 2\.5% NaF Varnish application — full mouth/,
   );
   await expect(page.locator("#adolescent-hygiene-summary")).toHaveValue(
-    /Recall Interval: 6 MONTH RECALL\.[\s\S]*Hygiene Interval: 6-month scale\.[\s\S]*Next Visit: 6 MONTH SCALE\./,
+    /Recommended dentist recall interval: 6 MONTH RECALL\.[\s\S]*Hygiene Interval: 6-month scale\.[\s\S]*Next Visit: 6 MONTH SCALE\./,
   );
 
   const preview = await page

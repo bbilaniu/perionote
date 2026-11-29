@@ -61,25 +61,25 @@ test("clinic interactive list controls use one closed-state affordance without c
   const selectedChiefConcerns = page.getByRole("list", {
     name: "Patient chief concern selected values",
   });
-  await expect(selectedChiefConcerns).toContainText("Nothing");
+  await expect(selectedChiefConcerns).toContainText("No concerns reported");
 
   await chiefConcern.fill("Custom concern");
   await expect(page.locator("[data-empty-suggestions]")).toContainText(
     "No matching catalogue suggestions",
   );
   await chiefConcern.press("Enter");
-  await expect(selectedChiefConcerns).not.toContainText("Nothing");
+  await expect(selectedChiefConcerns).not.toContainText("No concerns reported");
   await expect(selectedChiefConcerns).toContainText("Custom concern");
 
   await chiefConcern.focus();
   await chiefConcern.press("ArrowDown");
   await chiefConcern.press("Enter");
-  await expect(selectedChiefConcerns).toContainText("Nothing");
+  await expect(selectedChiefConcerns).toContainText("No concerns reported");
   await expect(selectedChiefConcerns).not.toContainText("Custom concern");
 
   await chiefConcern.fill("Custom concern");
   await chiefConcern.press("Enter");
-  await expect(selectedChiefConcerns).not.toContainText("Nothing");
+  await expect(selectedChiefConcerns).not.toContainText("No concerns reported");
   await expect(selectedChiefConcerns).toContainText("Custom concern");
   await expect(page.locator("#adult-hygiene-summary")).toHaveValue(
     /Patient Chief Concern: Custom concern\./,
@@ -176,12 +176,12 @@ test("chief concern suggestions preserve focus received before hydration", async
   await chiefConcern.press("Enter");
   await expect(
     page.getByRole("list", { name: "Patient's chief concern selected values" }),
-  ).toContainText("Nothing");
+  ).toContainText("No concerns reported");
   await expect(chiefConcern).toBeFocused();
   await expect(chiefConcern).toHaveAttribute("aria-expanded", "false");
 });
 
-test("Recare and Adult Hygiene share the chief concern catalogue and Nothing rule", async ({
+test("Recare and Adult Hygiene share the chief concern catalogue and No concerns reported rule", async ({
   page,
 }) => {
   await page.goto(recareExamUrl);
@@ -211,10 +211,10 @@ test("Recare and Adult Hygiene share the chief concern catalogue and Nothing rul
     .click();
   await page
     .getByRole("option", {
-      name: /Nothing Starter/,
+      name: /No concerns reported Starter/,
     })
     .click();
-  await expect(selectedRecareConcerns).toContainText("Nothing");
+  await expect(selectedRecareConcerns).toContainText("No concerns reported");
   await expect(selectedRecareConcerns).not.toContainText(
     "Food catches between teeth",
   );
@@ -224,7 +224,7 @@ test("Recare and Adult Hygiene share the chief concern catalogue and Nothing rul
     .locator("xpath=ancestor::*[@data-editable-combobox][1]")
     .getByRole("button", { name: "Remember and add", exact: true })
     .click();
-  await expect(selectedRecareConcerns).not.toContainText("Nothing");
+  await expect(selectedRecareConcerns).not.toContainText("No concerns reported");
   await expect(selectedRecareConcerns).toContainText("Shared custom concern");
   await page
     .getByLabel("List each concern on a separate line in the note")

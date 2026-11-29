@@ -30,7 +30,7 @@ import {
   createEmptyRecareExamForm,
   hasRequiredRecareExamFields,
 } from "@/lib/templates/recareExam";
-import { applyPatientChiefConcernSelectionRules } from "@/lib/templates/patientChiefConcern";
+import { applyPatientChiefConcernSelectionRules, normalizeChiefConcern } from "@/lib/templates/patientChiefConcern";
 import {
   buildRecareExamSummary,
   formatRecareExamLocalTimestamp,
@@ -1999,7 +1999,10 @@ export function RecareExamTemplate({
     isEmpty: isEmptyRecareDraft,
     isValidForm: isRecareDraftForm,
     onRestore: (draft) => {
-      setForm({ ...createEmptyRecareExamForm(), ...draft.form });
+      setForm({
+        ...createEmptyRecareExamForm(), ...draft.form,
+        chiefConcern: (draft.form.chiefConcern ?? []).map(normalizeChiefConcern),
+      });
       setStartedAt(new Date(draft.startedAt));
       setPatientIdError("");
       setProviderError("");

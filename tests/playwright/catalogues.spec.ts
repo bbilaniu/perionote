@@ -111,7 +111,7 @@ test("catalogue manager groups related catalogues into keyboard-accessible tabs"
     name: "Intervals and next visits catalogues",
   });
   const recareTab = continuityGroup.getByRole("tab", {
-    name: /Recommended recare interval/,
+    name: /Recommended dentist recall interval/,
   });
   const hygieneTab = continuityGroup.getByRole("tab", {
     name: /Recommended hygiene interval/,
