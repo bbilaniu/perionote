@@ -13,8 +13,11 @@ Add a hygiene goal checkbox for flossing and Bass brushing, using “Patient” 
 Add the Emergency exam checkbox to completed treatment in the child recare exam and hygiene template.
 
 Label the dentist follow-up field “Next dentist visit” on the child recare exam and 2026 hygiene forms.
+In child recare notes, include “Next dentist visit” only in Combined and Dentist outputs.
 Use “Recommended dentist recall interval” in the hygiene forms and generated notes, including the interval comments label.
 
 Place the optional periodontal rationale on its own line between the current status choices and the status comment in adult and adolescent hygiene forms.
 
 Combine the periodontal diagnosis and documented status on one note line, keeping the status comment and optional rationale on separate lines.
+
+Keep the calculus “None” choice and the mandibular banding checkbox mutually exclusive in both 2026 entry modes.

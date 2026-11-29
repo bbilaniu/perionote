@@ -66,6 +66,7 @@ import {
   type AdultHygiene2026Form,
   brushingFrequencyChoices,
   createEmptyAdultHygiene2026Form,
+  updateAdultHygiene2026Field,
   diseaseAndRiskOheTopicChoices,
   flossingFrequencyChoices,
   hasRequiredAdultHygiene2026Fields,
@@ -3300,7 +3301,7 @@ export function AdultHygiene2026Template({
     key: TKey,
     value: AdultHygiene2026Form[TKey],
   ) {
-    setForm((current) => ({ ...current, [key]: value }));
+    setForm((current) => updateAdultHygiene2026Field(current, key, value));
     setCopyMessage("");
     if (key === "patientId" && String(value).trim()) {
       setPatientIdError("");

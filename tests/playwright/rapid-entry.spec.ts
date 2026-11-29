@@ -14,6 +14,34 @@ const group = (page: Page, name: string) =>
 const choose = (page: Page, name: string, option: string) =>
   group(page, name).getByRole("radio", { name: option, exact: true }).check();
 
+for (const mode of ["Rapid Entry", "Detailed"]) {
+  test(`${mode} keeps calculus None and mandibular banding mutually exclusive`, async ({ page }) => {
+    await page.goto(url);
+    await page.getByRole("radio", { name: mode, exact: true }).check();
+    const banding = page.getByRole("checkbox", { name: "Localized banding on mandibular anterior teeth" });
+    const preview = page.locator("#adult-hygiene-summary");
+    async function selectNone() {
+      if (mode === "Rapid Entry") {
+        await choose(page, "Calculus amount", "None");
+      } else {
+        await page.locator("#adult-hygiene-calculus-choice").click();
+        const dialog = page.getByRole("dialog", { name: "Calculus options" });
+        await dialog.getByText("None", { exact: true }).click();
+        await dialog.getByRole("button", { name: "Done" }).click();
+      }
+    }
+    await selectNone();
+    await expect(preview).toHaveValue(/Calculus: None\./);
+    await banding.check();
+    await expect(preview).toHaveValue(/Localized banding on mandibular anterior teeth\./);
+    await expect(preview).not.toHaveValue(/Calculus: None\./);
+    await selectNone();
+    await expect(banding).not.toBeChecked();
+    await expect(preview).toHaveValue(/Calculus: None\./);
+    await expect(preview).not.toHaveValue(/Localized banding on mandibular anterior teeth\./);
+  });
+}
+
 test("desktop Rapid navigation reveals the active link while scrolling down and back up", async ({
   page,
 }, testInfo) => {

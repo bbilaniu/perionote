@@ -149,6 +149,7 @@ test("child recare demo generates audience-specific notes", async ({ page }) => 
   const preview = page.locator("#child-recare-summary");
   await expect(preview).toHaveValue(/DENTAL EXAM[\s\S]*HYGIENE/);
   await expect(preview).toHaveValue(/Overjet: 2 mm\./);
+  await expect(preview).toHaveValue(/Next dentist visit: Recall exam and hygiene\./);
   await expect(preview).toHaveValue(/Terminal plane: Flush terminal plane\./);
   await expect(
     page.getByRole("combobox", { name: "Terminal plane", exact: true }),
@@ -190,6 +191,7 @@ test("child recare demo generates audience-specific notes", async ({ page }) => 
   await expect(preview).toHaveValue(/DENTAL EXAM/);
   await expect(preview).not.toHaveValue(/HYGIENE/);
   await expect(preview).toHaveValue(/Recommended dentist recall interval: 6-month recall\./);
+  await expect(preview).toHaveValue(/Next dentist visit: Recall exam and hygiene\./);
   await expect(preview).not.toHaveValue(/Hygiene interval:/);
 
   await page.getByRole("radio", { name: "Hygienist", exact: true }).check();
@@ -197,6 +199,7 @@ test("child recare demo generates audience-specific notes", async ({ page }) => 
   await expect(preview).not.toHaveValue(/DENTAL EXAM/);
   await expect(preview).toHaveValue(/Hygiene interval: 6-month scale\./);
   await expect(preview).not.toHaveValue(/Recommended dentist recall interval:/);
+  await expect(preview).not.toHaveValue(/Recall exam and hygiene/);
 });
 
 test("child recare defaults to terminal plane and can use molar classification", async ({

@@ -1,4 +1,4 @@
-import type { AdultHygiene2026Form } from "@/lib/templates/adultHygiene2026";
+import { updateAdultHygiene2026Field, type AdultHygiene2026Form } from "@/lib/templates/adultHygiene2026";
 import {
   buildOheTreatmentRecap,
   syncDerivedOheTreatmentDetails,
@@ -85,7 +85,7 @@ export function updateRapidField<K extends keyof AdultHygiene2026Form>(
   key: K,
   value: AdultHygiene2026Form[K]
 ): AdultHygiene2026Form {
-  const next = { ...form, [key]: value };
+  const next = updateAdultHygiene2026Field(form, key, value);
   if (
     ![
       "homeCareInstructionReviewed",

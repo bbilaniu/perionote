@@ -346,6 +346,20 @@ export interface AdultHygiene2026Form extends OralHygieneMethods {
   dentalDateBooked: string;
 }
 
+export function updateAdultHygiene2026Field<K extends keyof AdultHygiene2026Form>(
+  form: AdultHygiene2026Form,
+  key: K,
+  value: AdultHygiene2026Form[K],
+): AdultHygiene2026Form {
+  const next = { ...form, [key]: value };
+  if (key === "calculusChoice" && value === "None") {
+    next.mandibularBanding = false;
+  } else if (key === "mandibularBanding" && value === true && form.calculusChoice === "None") {
+    next.calculusChoice = "";
+  }
+  return next;
+}
+
 export function createEmptyAdultHygiene2026Form(): AdultHygiene2026Form {
   return {
     ...createEmptyOralHygieneMethods(),

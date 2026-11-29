@@ -62,6 +62,21 @@ describe("Rapid Entry shared encounter mappings", () => {
     expect(note).not.toMatch(/Plaque:|WNL|Healthy|None/);
   });
 
+  it("keeps compatible calculus findings and comments when toggling banding", () => {
+    const form = {
+      ...createEmptyAdultHygiene2026Form(),
+      calculusChoice: "Localized mild",
+      calculusAreas: ["Q1"],
+      calculusComment: "Synthetic qualifier",
+    };
+    const checked = updateRapidField(form, "mandibularBanding", true);
+    expect(checked).toEqual({ ...form, mandibularBanding: true });
+    expect(updateRapidField(checked, "mandibularBanding", false)).toEqual(form);
+    expect(updateRapidField(checked, "calculusChoice", "moderate")).toEqual({
+      ...checked, calculusChoice: "moderate",
+    });
+  });
+
   it("uses the existing schema and each existing output's inclusion rules", () => {
     let form = createEmptyAdultHygiene2026Form();
     form = updateRapidField(form, "brushingFrequency", "Brushing 2x/day");
