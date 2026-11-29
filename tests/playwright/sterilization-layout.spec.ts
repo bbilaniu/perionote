@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-for (const template of ["adult-hygiene-2021", "adult-hygiene-2026", "adolescent-hygiene", "adolescent-hygiene-2026"]) {
+for (const template of ["adult-hygiene-2021", "adult-hygiene-2026", "adolescent-hygiene", "adolescent-hygiene-2026", "child-recare-exam-hygiene-notes"]) {
   test(`${template} pairs sterilization controls on desktop and mobile`, async ({ page }, testInfo) => {
     await page.goto(`/templates/clinic/${template}/interactive`);
     const indicator = page.getByRole("checkbox", { name: "Class 5 indicators checked", exact: true });
@@ -27,7 +27,7 @@ for (const template of ["adult-hygiene-2021", "adult-hygiene-2026", "adolescent-
         expect(third.x + third.width).toBeLessThan(fourth.x);
         expect(input.x + input.width).toBeLessThanOrEqual(width);
       }
-      if (template === "adult-hygiene-2021") {
+      if (template === "adult-hygiene-2021" || template === "child-recare-exam-hygiene-notes") {
         const controls = indicator.locator("xpath=ancestor::div[2]");
         await controls.screenshot({ path: testInfo.outputPath(`sterilization-${width}.png`) });
       }

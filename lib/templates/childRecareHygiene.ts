@@ -3,6 +3,7 @@ import {
   type OralHygieneMethods,
 } from "@/lib/templates/oralHygieneMethods";
 import {
+  syncDerivedOheTreatmentDetails,
   syncRadiographTreatmentEntries,
   type AdultHygieneTreatmentCompletedEntry,
 } from "@/lib/templates/adultHygieneTreatment";
@@ -38,6 +39,7 @@ export interface ChildRecareHygieneForm extends OralHygieneMethods {
   consentDetails: string;
   class5IndicatorStatus: ChildDocumentationStatus;
   ppeStatementApplies: boolean;
+  hveStatementApplies: boolean;
   mieleCodes: string;
   chiefConcern: string;
   medicalHistory: string;
@@ -112,6 +114,7 @@ export function createEmptyChildRecareHygieneForm(): ChildRecareHygieneForm {
     consentDetails: "",
     class5IndicatorStatus: "not-documented",
     ppeStatementApplies: false,
+    hveStatementApplies: false,
     mieleCodes: "",
     chiefConcern: "",
     medicalHistory: "",
@@ -166,6 +169,113 @@ export function createEmptyChildRecareHygieneForm(): ChildRecareHygieneForm {
     nextVisit: "",
     bookedDate: "",
   };
+}
+
+export function pediatricOheRecap(form: ChildRecareHygieneForm): string {
+  return [
+    form.ohiReviewed ? "OHI reviewed" : "",
+    form.brushingTechnique.trim(),
+    form.flossingTechnique.trim(),
+  ].filter(Boolean).join("; ");
+}
+
+const procedureFields = [
+  { kind: "scaling", status: "scalingStatus", detail: "scalingUnits", rowDetail: "quantity" },
+  { kind: "polish", status: "polishStatus", detail: "polishDetails", rowDetail: "product" },
+  { kind: "fluoride-varnish", status: "fluorideStatus", detail: "fluorideDetails", rowDetail: "product" },
+] as const;
+
+function childProcedureKind(entry: AdultHygieneTreatmentCompletedEntry) {
+  if (entry.procedureKind === "product-application") return entry.productApplicationType;
+  if (entry.procedureKind) return entry.procedureKind;
+  // Older completed-care rows can hold just the catalogue label.
+  switch (entry.treatmentType.trim().toLowerCase()) {
+    case "scaling": return "scaling";
+    case "selective polish": return "polish";
+    case "fluoride varnish application": return "fluoride-varnish";
+    case "emergency exam": return "emergency-exam";
+    case "dentist recare exam": return "recare-exam";
+    case "dentist np exam": return "np-exam";
+  }
+}
+
+export function isChildCompletedExam(entry: AdultHygieneTreatmentCompletedEntry): boolean {
+  const kind = childProcedureKind(entry);
+  return kind === "recare-exam" || kind === "emergency-exam" || kind === "np-exam";
+}
+
+function withProcedureDetail(
+  entry: AdultHygieneTreatmentCompletedEntry,
+  field: "quantity" | "product",
+  value: string,
+): AdultHygieneTreatmentCompletedEntry {
+  if (entry[field] === value) return entry;
+  if (entry.procedureKind === "polish" && field === "product") {
+    // The general material field can contain free text without catalogue metadata.
+    return { ...entry, product: value, productName: undefined, productFlavour: undefined, productContainsFluoride: undefined };
+  }
+  return { ...entry, [field]: value };
+}
+
+export function conflictsWithDeclinedChildCare(
+  form: ChildRecareHygieneForm,
+  entry: AdultHygieneTreatmentCompletedEntry,
+) {
+  return procedureFields.some(({ kind, status }) => childProcedureKind(entry) === kind && form[status] === "no");
+}
+
+export function withChildCompletedCare(
+  form: ChildRecareHygieneForm,
+  entries: AdultHygieneTreatmentCompletedEntry[],
+): ChildRecareHygieneForm {
+  const next = { ...form, treatmentCompleted: entries };
+  for (const { kind, status, detail, rowDetail } of procedureFields) {
+    const previous = form.treatmentCompleted.find(entry => childProcedureKind(entry) === kind);
+    const selected = entries.find(entry => childProcedureKind(entry) === kind);
+    if (selected === previous) continue;
+    if (selected) {
+      next[status] = "yes";
+      if (!previous && form[status] === "yes" && form[detail].trim()) {
+        // Keep an already documented quantity or material when adding a catalogue preset.
+        next.treatmentCompleted = next.treatmentCompleted.map(entry =>
+          entry === selected ? withProcedureDetail(entry, rowDetail, form[detail]) : entry);
+      } else {
+        next[detail] = selected[rowDetail] ?? "";
+      }
+    } else {
+      if (form[status] !== "no") next[status] = "not-documented";
+      next[detail] = "";
+    }
+  }
+  return next;
+}
+
+export function updateChildRecareField<K extends keyof ChildRecareHygieneForm>(
+  form: ChildRecareHygieneForm,
+  key: K,
+  value: ChildRecareHygieneForm[K],
+): ChildRecareHygieneForm {
+  const next = { ...form, [key]: value };
+  if (key === "ohiReviewed" || key === "brushingTechnique" || key === "flossingTechnique") {
+    next.treatmentCompleted = syncDerivedOheTreatmentDetails(form.treatmentCompleted, pediatricOheRecap(next));
+  }
+  if (key === "calculusStatus" && value !== "yes") next.calculusLocation = "";
+  for (const { kind, status, detail, rowDetail } of procedureFields) {
+    if (key === status) {
+      if (value === "yes") {
+        const recorded = form.treatmentCompleted.find(entry => childProcedureKind(entry) === kind);
+        if (recorded) next[detail] = recorded[rowDetail] ?? "";
+      } else {
+        next[detail] = "";
+        next.treatmentCompleted = form.treatmentCompleted.filter(entry => childProcedureKind(entry) !== kind);
+      }
+    }
+    if (key === detail) {
+      next.treatmentCompleted = form.treatmentCompleted.map(entry =>
+        childProcedureKind(entry) === kind ? withProcedureDetail(entry, rowDetail, next[detail]) : entry);
+    }
+  }
+  return next;
 }
 
 export function withChildRadiographsTaken(

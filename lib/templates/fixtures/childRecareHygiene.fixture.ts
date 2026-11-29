@@ -19,6 +19,7 @@ export const childRecareHygieneFixture: ChildRecareHygieneForm = {
   consentDetails: "",
   class5IndicatorStatus: "yes",
   ppeStatementApplies: true,
+  hveStatementApplies: false,
   mieleCodes: "Synthetic sterilization code",
   chiefConcern: "No concerns reported",
   medicalHistory: "Reviewed; no changes reported",

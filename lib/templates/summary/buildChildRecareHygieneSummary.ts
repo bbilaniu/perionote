@@ -1,10 +1,15 @@
 import { formatNoteSection } from "@/lib/templates/summary/formatNoteSection";
+import { hveStatement } from "@/lib/templates/hygieneQuickOptions";
+import { syncDerivedOheTreatmentDetails } from "@/lib/templates/adultHygieneTreatment";
 import { formatOralHygieneMethods } from "@/lib/templates/oralHygieneMethods";
-import type {
-  ChildDocumentationStatus,
-  ChildExamStatus,
-  ChildRecareHygieneForm,
-  ChildRecareHygieneOutput,
+import {
+  conflictsWithDeclinedChildCare,
+  isChildCompletedExam,
+  pediatricOheRecap,
+  type ChildDocumentationStatus,
+  type ChildExamStatus,
+  type ChildRecareHygieneForm,
+  type ChildRecareHygieneOutput,
 } from "@/lib/templates/childRecareHygiene";
 import { formatNoteHeaderLocalTimestamp } from "@/lib/templates/summary/buildRecareExamSummary";
 import { formatAdultHygieneTreatmentCompleted } from "@/lib/templates/summary/buildAdultHygiene2021Summary";
@@ -40,7 +45,7 @@ function statusSentence(
 ): string {
   const value = statusLabel(status);
   if (!value) return "";
-  const trimmedDetail = detail.trim();
+  const trimmedDetail = status === "yes" ? detail.trim() : "";
   const line = `${label}: ${value}${trimmedDetail ? ` — ${trimmedDetail}` : ""}`;
   return `${line}${/[.!?]$/.test(line) ? "" : "."}`;
 }
@@ -166,6 +171,10 @@ export function buildChildRecareHygieneSummary(
   const output = options.output ?? "combined";
   const includesDentist = output !== "hygienist";
   const includesHygiene = output !== "dentist";
+  const completedCare = syncDerivedOheTreatmentDetails(
+    form.treatmentCompleted.filter(entry => !conflictsWithDeclinedChildCare(form, entry)),
+    pediatricOheRecap(form),
+  );
   const structuredConsentSources = [
     ...(form.consentPatient ? ["Patient"] : []),
     ...(form.consentParent ? ["Parent"] : []),
@@ -194,12 +203,10 @@ export function buildChildRecareHygieneSummary(
         form.class5IndicatorStatus,
       ),
       sentence("Miele sterilization codes scanned", form.mieleCodes),
-    ]),
-    section([
       form.ppeStatementApplies
-        ? "-ALL PROPER PPE WAS WORN DURING APPT AS PER AHS AND CRDHA GUIDELINES"
+        ? "ALL PROPER PPE WAS WORN DURING APPT AS PER AHS AND CRDHA GUIDELINES"
         : "",
-      "Patient presents for a pediatric recall exam and cleaning.",
+      form.hveStatementApplies ? hveStatement : "",
     ]),
     formatNoteSection("Patient Concerns", [
       sentence("Patient's chief concern", form.chiefConcern),
@@ -216,6 +223,8 @@ export function buildChildRecareHygieneSummary(
 
   const dentist = includesDentist
     ? formatNoteSection("DENTAL EXAM", [
+        // Combined and Hygienist already list these exams in completed treatment.
+        output === "dentist" ? formatAdultHygieneTreatmentCompleted(completedCare.filter(isChildCompletedExam)) : "",
         sentence("Radiographs", [form.radiographs, ...(form.radiographsTaken ?? [])]
           .filter(Boolean).join("; ")),
         statusSentence(
@@ -263,7 +272,7 @@ export function buildChildRecareHygieneSummary(
           statusSentence("Fluoride", form.fluorideStatus, form.fluorideDetails),
         ]),
         section([
-          formatAdultHygieneTreatmentCompleted(form.treatmentCompleted),
+          formatAdultHygieneTreatmentCompleted(completedCare),
           formatLocalAnesthesiaSummary(form),
         ]),
       ])
