@@ -1,5 +1,11 @@
 # hygienenote
 
+## 1.3.1
+
+### Patch Changes
+
+- 872c0c3: Use documented exams in child recare notes, synchronize hygiene findings and completed treatment, and refresh automatic education recaps. Pair the Class 5 indicator with sterilization codes and add an optional HVE checkbox beside PPE.
+
 ## 1.3.0
 
 ### Minor Changes
