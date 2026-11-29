@@ -238,6 +238,51 @@ test("child recare defaults to terminal plane and can use molar classification",
   );
 });
 
+test("child notes follow documented exams, confirmed care, and current education for each audience", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await page.goto(interactiveUrl);
+  const note = page.locator("#child-recare-summary");
+  const hve = page.getByLabel("HVE used for all aerosol-producing procedures", { exact: true });
+  await expect(hve).not.toBeChecked();
+  await page.getByRole("button", { name: "Load synthetic demo" }).click();
+  await page.getByRole("checkbox", { name: "Emergency exam", exact: true }).check();
+  await page.getByRole("button", { name: "Apply standard pediatric care" }).click();
+  await page.getByLabel("Brushing technique", { exact: true }).fill("Revised synthetic instruction");
+  const recap = page.getByLabel("Treatment-line recap", { exact: true });
+  await expect(recap).toHaveValue(/Revised synthetic instruction/);
+  await page.getByRole("button", { name: "Customize recap" }).click();
+  await recap.fill("Custom education recap");
+  await page.getByLabel("Brushing technique", { exact: true }).fill("Final synthetic instruction");
+  await expect(recap).toHaveValue("Custom education recap");
+  for (const field of ["Calculus present", "Scaling completed", "Polish completed", "Fluoride completed"]) {
+    await page.getByRole("button", { name: field, exact: true }).click();
+    await page.getByRole("option", { name: "No", exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Apply standard pediatric care" }).click();
+  await hve.check();
+  for (const output of ["Combined", "Dentist", "Hygienist"]) {
+    await page.getByRole("radio", { name: output, exact: true }).check();
+    const text = await note.inputValue();
+    expect(text.match(/Emergency exam/g)).toHaveLength(1);
+    expect(text).not.toMatch(/recall exam and cleaning|Full mouth scaling|Selective polish|varnish application/i);
+    expect(text).toContain("Booked: 2027-02-12.");
+    expect(text.includes("Next dentist visit:")).toBe(output !== "Hygienist");
+    expect(text.includes("Hygiene interval:")).toBe(output !== "Dentist");
+    expect(text).toMatch(/ALL PROPER PPE[^\n]*\n  HVE was used for all aerosol-producing procedures\./);
+    if (output === "Dentist") {
+      expect(text).not.toMatch(/Scaling:|Custom education recap|Brushing technique:/);
+    } else {
+      for (const label of ["Calculus", "Scaling", "Polish", "Fluoride"]) expect(text).toContain(`${label}: No.`);
+      expect(text).toContain("Brushing technique: Final synthetic instruction.");
+      expect(text).toContain("OHE on proper home care (Custom education recap)");
+    }
+  }
+  await hve.uncheck();
+  await expect(note).not.toHaveValue(/HVE was used/);
+  await page.getByRole("button", { name: "Reset from education" }).click();
+  await expect(note).toHaveValue(/OHE on proper home care \([^\n]*Final synthetic instruction/);
+});
+
 test("child recare uses the 2026 sterilization safeguards", async ({ page }) => {
   await page.goto(interactiveUrl);
 
@@ -256,6 +301,34 @@ test("child recare uses the 2026 sterilization safeguards", async ({ page }) => 
 
   await expect(class5).toBeChecked();
   await expect(ppe).toBeChecked();
+});
+
+test("restored child drafts keep HVE optional and allow conflicting completed care to be reviewed", async ({ page }) => {
+  await page.clock.install();
+  await page.goto(interactiveUrl);
+  await page.getByRole("button", { name: "Load synthetic demo" }).click();
+  await page.getByRole("button", { name: "Apply standard pediatric care" }).click();
+  await page.clock.runFor(10_000);
+  await page.addInitScript(() => {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith("hygienenote.interactive-draft.v1.child-recare-exam-hygiene-notes.")) continue;
+      const draft = JSON.parse(localStorage.getItem(key)!);
+      delete draft.form.hveStatementApplies;
+      draft.form.scalingStatus = "no";
+      localStorage.setItem(key, JSON.stringify(draft));
+    }
+  });
+  await page.reload();
+  const note = page.locator("#child-recare-summary");
+  await expect(page.getByRole("alert").filter({ hasText: "also marked No" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /HVE used/ })).not.toBeChecked();
+  await expect(note).toHaveValue(/Scaling: No\./);
+  await expect(note).not.toHaveValue(/HVE was used|Full mouth scaling/);
+  await page.getByRole("button", { name: "Scaling completed", exact: true }).click();
+  await page.getByRole("option", { name: "Yes", exact: true }).click();
+  await expect(note).toHaveValue(/Scaling: Yes — 0\.5 units\./);
+  await expect(note).toHaveValue(/Full mouth scaling/);
+  await expect(page.getByRole("alert").filter({ hasText: "also marked No" })).toHaveCount(0);
 });
 
 test("child standard pediatric care keeps recare and emergency exams separate", async ({

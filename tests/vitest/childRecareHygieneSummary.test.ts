@@ -2,13 +2,62 @@ import { describe, expect, it } from "vitest";
 import {
   createEmptyChildRecareHygieneForm,
   hasRequiredChildRecareHygieneFields,
+  updateChildRecareField,
+  withChildCompletedCare,
   withChildRadiographsTaken,
 } from "@/lib/templates/childRecareHygiene";
 import { childRecareHygieneFixture } from "@/lib/templates/fixtures/childRecareHygiene.fixture";
 import { buildChildRecareHygieneSummary } from "@/lib/templates/summary/buildChildRecareHygieneSummary";
 import { isValidChildRecareHygieneForm } from "@/components/templates/native/ChildRecareHygieneTemplate";
+import { standardTreatmentCompletedPreset, type AdultHygieneTreatmentCompletedEntry } from "@/lib/templates/adultHygieneTreatment";
 
 describe("buildChildRecareHygieneSummary", () => {
+  it("synchronizes the scaling status and quantity in both editing directions", () => {
+    const row: AdultHygieneTreatmentCompletedEntry = {
+      id: "scale", treatmentType: "Scaling", procedureKind: "scaling", toothAreas: [], quantity: "1",
+    };
+    const empty = createEmptyChildRecareHygieneForm();
+    const previouslyEntered = { ...empty, scalingStatus: "yes" as const, scalingUnits: "0.25" };
+    expect(withChildCompletedCare(previouslyEntered, [row]).treatmentCompleted[0].quantity).toBe("0.25");
+    const added = withChildCompletedCare({ ...empty, scalingStatus: "no" }, [row]);
+    expect(added).toMatchObject({ scalingStatus: "yes", scalingUnits: "1" });
+    const edited = updateChildRecareField(added, "scalingUnits", "0.5");
+    expect(edited.treatmentCompleted[0].quantity).toBe("0.5");
+    expect(withChildCompletedCare(edited, [{ ...row, quantity: "2" }]).scalingUnits).toBe("2");
+    expect(withChildCompletedCare(edited, [])).toMatchObject({ scalingStatus: "not-documented", scalingUnits: "" });
+    expect(updateChildRecareField(edited, "scalingStatus", "no")).toMatchObject({
+      scalingStatus: "no", scalingUnits: "", treatmentCompleted: [],
+    });
+  });
+
+  it("suppresses declined procedures, hidden details and stale automatic education in older encounters", () => {
+    const old = {
+      ...createEmptyChildRecareHygieneForm(),
+      scalingStatus: "no" as const, scalingUnits: "3",
+      calculusStatus: "no" as const, calculusLocation: "Old location",
+      brushingTechnique: "Updated instruction",
+      treatmentCompleted: standardTreatmentCompletedPreset.map((entry, index) => ({
+        ...entry, id: String(index), details: "Old instruction",
+      })),
+    };
+    for (const output of ["combined", "hygienist"] as const) {
+      const note = buildChildRecareHygieneSummary(old, { output });
+      expect(note).toContain("Scaling: No.");
+      expect(note).toContain("Calculus: No.");
+      expect(note).toContain("OHE on proper home care (Updated instruction)");
+      expect(note).not.toMatch(/Old location|Old instruction|3U Scale|3 units/);
+    }
+  });
+
+  it.each(["recare-exam", "np-exam", "emergency-exam"] as const)("records each selected %s once per output", (procedureKind) => {
+    const form = {
+      ...createEmptyChildRecareHygieneForm(),
+      treatmentCompleted: [{ id: "exam", procedureKind, treatmentType: "Selected exam", toothAreas: [] }],
+    };
+    for (const output of ["combined", "dentist", "hygienist"] as const) {
+      expect(buildChildRecareHygieneSummary(form, { output }).match(/Selected exam/g)).toHaveLength(1);
+    }
+  });
   it("synchronizes taken radiographs while preserving unrelated completed care", () => {
     const manualCare = {
       id: "manual-care",
@@ -53,9 +102,7 @@ describe("buildChildRecareHygieneSummary", () => {
       createEmptyChildRecareHygieneForm(),
     );
 
-    expect(summary).toBe(
-      "Patient presents for a pediatric recall exam and cleaning.",
-    );
+    expect(summary).toBe("");
     expect(summary).not.toContain("WNL");
     expect(summary).not.toContain("No.");
   });
@@ -90,6 +137,7 @@ describe("buildChildRecareHygieneSummary", () => {
     delete legacyDraft.consentLegalGuardian;
     delete legacyDraft.consentDetails;
     delete legacyDraft.ppeStatementApplies;
+    delete legacyDraft.hveStatementApplies;
     delete legacyDraft.occlusionAssessment;
     delete legacyDraft.terminalPlane;
     delete legacyDraft.cambra123Instrument;
@@ -134,7 +182,7 @@ describe("buildChildRecareHygieneSummary", () => {
       "Informed verbal consent for treatment today given by: Parent.",
     );
     expect(combined).toContain(
-      "-ALL PROPER PPE WAS WORN DURING APPT AS PER AHS AND CRDHA GUIDELINES",
+      "  ALL PROPER PPE WAS WORN DURING APPT AS PER AHS AND CRDHA GUIDELINES",
     );
     expect(combined).toContain("Scaling: Yes — 0.5 units.");
     expect(combined).toContain(

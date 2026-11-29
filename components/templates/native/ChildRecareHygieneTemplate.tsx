@@ -35,8 +35,12 @@ import type {
   ChildRecareHygieneOutput,
 } from "@/lib/templates/childRecareHygiene";
 import {
+  conflictsWithDeclinedChildCare,
   createEmptyChildRecareHygieneForm,
   hasRequiredChildRecareHygieneFields,
+  pediatricOheRecap,
+  updateChildRecareField,
+  withChildCompletedCare,
   withChildRadiographsTaken,
 } from "@/lib/templates/childRecareHygiene";
 import { matchesDraftShape } from "@/lib/templates/localDrafts";
@@ -47,6 +51,7 @@ import {
 import {
   createTreatmentEntryFromCatalogueItem,
   recareExamTreatmentPreset,
+  syncDerivedOheTreatmentDetails,
   treatmentCompletedEntryIdentity,
   type AdultHygieneTreatmentCompletedEntry,
 } from "@/lib/templates/adultHygieneTreatment";
@@ -420,7 +425,7 @@ export function ChildRecareHygieneTemplate({
         draft.form,
         "occlusionAssessment",
       );
-      setForm(withChildRadiographsTaken({
+      const restored = withChildRadiographsTaken({
         ...emptyForm,
         ...draft.form,
         chiefConcern: normalizeChiefConcern(draft.form.chiefConcern ?? ""),
@@ -435,7 +440,11 @@ export function ChildRecareHygieneTemplate({
         ...(!hasOcclusionAssessment && draft.form.molarOcclusion.trim()
           ? { occlusionAssessment: "molar-classification" as const }
           : {}),
-      }, draft.form.radiographsTaken ?? []));
+      }, draft.form.radiographsTaken ?? []);
+      setForm({
+        ...restored,
+        treatmentCompleted: syncDerivedOheTreatmentDetails(restored.treatmentCompleted, pediatricOheRecap(restored)),
+      });
       setStartedAt(new Date(draft.startedAt));
       setPatientIdError("");
       setProviderError("");
@@ -497,7 +506,7 @@ export function ChildRecareHygieneTemplate({
     key: TKey,
     value: ChildRecareHygieneForm[TKey],
   ) {
-    setForm((current) => ({ ...current, [key]: value }));
+    setForm((current) => updateChildRecareField(current, key, value));
     setCopyMessage("");
     if (key === "patientId" && String(value).trim()) setPatientIdError("");
     if (
@@ -516,14 +525,9 @@ export function ChildRecareHygieneTemplate({
     }`;
   }
 
-  function pediatricOheRecap(): string {
-    return [
-      form.ohiReviewed ? "OHI reviewed" : "",
-      form.brushingTechnique.trim(),
-      form.flossingTechnique.trim(),
-    ]
-      .filter(Boolean)
-      .join("; ");
+  function updateCompletedCare(entries: AdultHygieneTreatmentCompletedEntry[]) {
+    setForm(current => withChildCompletedCare(current, entries));
+    setCopyMessage("");
   }
 
   function applyPediatricStandardCare() {
@@ -545,31 +549,22 @@ export function ChildRecareHygieneTemplate({
       const entry = createTreatmentEntryFromCatalogueItem(
         item,
         nextTreatmentEntryId(),
-        pediatricOheRecap(),
+        pediatricOheRecap(form),
       );
-      if (!entry || existing.has(treatmentCompletedEntryIdentity(entry))) {
+      if (!entry || conflictsWithDeclinedChildCare(form, entry) || existing.has(treatmentCompletedEntryIdentity(entry))) {
         return [];
       }
       const adjusted: AdultHygieneTreatmentCompletedEntry = {
         ...entry,
         procedureSource:
           entry.procedureKind === "ohe" ? "ohe" : "standard-treatment",
-        ...(entry.procedureKind === "scaling"
-          ? { quantity: form.scalingUnits.trim() || "0.5" }
-          : {}),
-        ...(entry.procedureKind === "polish" && form.polishDetails.trim()
-          ? { product: form.polishDetails.trim() }
-          : {}),
-        ...(entry.productApplicationType === "fluoride-varnish" &&
-        form.fluorideDetails.trim()
-          ? { product: form.fluorideDetails.trim() }
-          : {}),
+        ...(entry.procedureKind === "scaling" ? { quantity: "0.5" } : {}),
       };
       existing.add(treatmentCompletedEntryIdentity(adjusted));
       return [adjusted];
     });
     if (additions.length) {
-      updateField("treatmentCompleted", [
+      updateCompletedCare([
         ...form.treatmentCompleted,
         ...additions,
       ]);
@@ -590,7 +585,7 @@ export function ChildRecareHygieneTemplate({
       ...recareExamTreatmentPreset,
       toothAreas: [...recareExamTreatmentPreset.toothAreas],
     };
-    updateField("treatmentCompleted", [entry, ...form.treatmentCompleted]);
+    updateCompletedCare([entry, ...form.treatmentCompleted]);
   }
 
   async function copyNote() {
@@ -767,26 +762,13 @@ export function ChildRecareHygieneTemplate({
           </Section>
 
           <Section title="Consent, Medical History, and Sterilization">
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3">
+              <div className="self-center">
                 <CheckboxField
                   id="child-recare-class5"
                   label="Class 5 indicators checked"
                   checked={form.class5IndicatorStatus === "yes"}
-                  onChange={(value) =>
-                    updateField(
-                      "class5IndicatorStatus",
-                      value ? "yes" : "not-documented",
-                    )
-                  }
-                />
-                <CheckboxField
-                  id="child-recare-ppe"
-                  label="Standard PPE statement applies"
-                  checked={form.ppeStatementApplies}
-                  onChange={(value) =>
-                    updateField("ppeStatementApplies", value)
-                  }
+                  onChange={(value) => updateField("class5IndicatorStatus", value ? "yes" : "not-documented")}
                 />
               </div>
               <TextField
@@ -794,6 +776,18 @@ export function ChildRecareHygieneTemplate({
                 label="Sterilization codes"
                 value={form.mieleCodes}
                 onChange={(value) => updateField("mieleCodes", value)}
+              />
+              <CheckboxField
+                id="child-recare-ppe"
+                label="Standard PPE statement applies"
+                checked={form.ppeStatementApplies}
+                onChange={(value) => updateField("ppeStatementApplies", value)}
+              />
+              <CheckboxField
+                id="child-recare-hve"
+                label="HVE used for all aerosol-producing procedures"
+                checked={form.hveStatementApplies}
+                onChange={(value) => updateField("hveStatementApplies", value)}
               />
             </div>
 
@@ -1148,15 +1142,21 @@ export function ChildRecareHygieneTemplate({
                 ) : null}
               </div>
             </div>
+            {form.treatmentCompleted.some(entry => conflictsWithDeclinedChildCare(form, entry)) && (
+              <p role="alert">
+                A completed procedure is also marked No. The note uses the No selection.
+                Review the procedure and either select Yes or remove its completed-care entry.
+              </p>
+            )}
             <TreatmentCompletedList
               entries={form.treatmentCompleted}
-              oheRecap={pediatricOheRecap()}
+              oheRecap={pediatricOheRecap(form)}
               onApplyStandard={applyPediatricStandardCare}
               standardActionLabel="Apply standard pediatric care"
               onApplyRecare={applyRecareExam}
               showEmergencyExam
               radiographsHref="#child-recare-radiographs"
-              onChange={(value) => updateField("treatmentCompleted", value)}
+              onChange={updateCompletedCare}
             />
             <LocalAnesthesiaControl
               value={{
