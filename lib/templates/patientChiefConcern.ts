@@ -1,5 +1,5 @@
 export const patientChiefConcernSeedValues = [
-  ["nothing", "Nothing"],
+  ["nothing", "No concerns reported"],
   [
     "periodic-examination-recare",
     "Patient presents for periodic examination/recare",
@@ -10,6 +10,7 @@ export const patientChiefConcernSeedValues = [
     "Dissatisfaction with the appearance of teeth due to yellowing/stain",
   ],
   ["food-catches-between-teeth", "Food catches between teeth"],
+  ["generalized-dentinal-hypersensitivity", "Patient reports generalized dentinal hypersensitivity related to a history of clenching and previous hard brushing"],
   ["sensitivity-hot-cold", "Sensitivity to hot and cold"],
 ] as const;
 
@@ -19,31 +20,24 @@ export const patientChiefConcernChoices = patientChiefConcernSeedValues.map(
 
 export const noPatientChiefConcern = patientChiefConcernChoices[0];
 
-function isNoPatientChiefConcern(value: string) {
-  return (
-    value.normalize("NFKC").trim().toLocaleLowerCase("en-CA") ===
-    noPatientChiefConcern.toLocaleLowerCase("en-CA")
-  );
+export function normalizeChiefConcern(value: string): string {
+  const normalized = value.normalize("NFKC").trim().toLocaleLowerCase("en-CA");
+  return normalized === "nothing" || normalized === noPatientChiefConcern.toLocaleLowerCase("en-CA")
+    ? noPatientChiefConcern
+    : value.trim();
 }
 
 export function applyPatientChiefConcernSelectionRules(
   previousValues: string[],
   nextValues: string[],
 ) {
-  const previouslySelectedNothing = previousValues.some(
-    isNoPatientChiefConcern,
-  );
-  const nextIncludesNothing = nextValues.some(isNoPatientChiefConcern);
-
-  if (nextIncludesNothing && !previouslySelectedNothing) {
-    return [noPatientChiefConcern];
+  const selections = [...new Set(nextValues.map(normalizeChiefConcern))];
+  const previouslySelectedNone = previousValues.map(normalizeChiefConcern).includes(noPatientChiefConcern);
+  if (selections.includes(noPatientChiefConcern)) {
+    if (!previouslySelectedNone) return [noPatientChiefConcern];
+    if (selections.length > 1) return selections.filter((value) => value !== noPatientChiefConcern);
   }
-
-  if (previouslySelectedNothing && nextValues.length > 1) {
-    return nextValues.filter((value) => !isNoPatientChiefConcern(value));
-  }
-
-  return nextValues;
+  return selections;
 }
 
 export function formatPatientChiefConcerns(
@@ -51,7 +45,7 @@ export function formatPatientChiefConcerns(
   values: string[],
   asList: boolean,
 ) {
-  const cleanValues = values.map((value) => value.trim()).filter(Boolean);
+  const cleanValues = values.map(normalizeChiefConcern).filter(Boolean);
   if (cleanValues.length === 0) return "";
 
   if (asList) {

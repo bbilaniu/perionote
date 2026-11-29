@@ -5,6 +5,7 @@ import {
   RapidChoice,
   RapidDisclosure,
 } from "@/components/forms/RapidChoiceControls";
+import { supplementalCariesChoices } from "@/lib/templates/hygieneQuickOptions";
 import { FixedChoiceListbox } from "@/components/forms/FixedChoiceListbox";
 import {
   DropdownChevron,
@@ -92,16 +93,37 @@ function ItemGroup({
       : "";
 
   return (
+    <FactorCard
+      title={presentation.title + phaseLabel}
+      accent={presentation.accent}
+      scoreLabel={presentation.scoreLabel}
+      items={items}
+      selected={value.yesItemIds}
+      onToggle={onToggle}
+    />
+  );
+}
+
+function FactorCard<Id extends string>({
+  title, accent, scoreLabel, items, selected, onToggle,
+}: {
+  title: string;
+  accent: string;
+  scoreLabel?: string;
+  items: readonly { id: Id; label: string; score?: number }[];
+  selected: readonly Id[];
+  onToggle: (id: Id, checked: boolean) => void;
+}) {
+  return (
     <fieldset
-      className={`space-y-3 rounded-xl border p-4 ${presentation.accent}`}
+      className={`space-y-3 rounded-xl border p-4 ${accent}`}
     >
       <legend className="px-1 font-semibold">
-        {presentation.title}
-        {phaseLabel}
+        {title}
       </legend>
       <div className="flex items-center justify-between gap-3 text-xs font-medium text-slate-600 dark:text-slate-300">
         <span>Check if Yes</span>
-        <span>{presentation.scoreLabel}</span>
+        {scoreLabel && <span>{scoreLabel}</span>}
       </div>
       <div className="space-y-2">
         {items.map((item) => (
@@ -112,13 +134,15 @@ function ItemGroup({
             <input
               type="checkbox"
               className="mt-1 h-4 w-4 shrink-0 accent-sky-700"
-              checked={value.yesItemIds.includes(item.id)}
+              checked={selected.includes(item.id)}
               onChange={(event) => onToggle(item.id, event.target.checked)}
             />
             <span className="grow">{item.label}</span>
-            <span className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {item.score > 0 ? `+${item.score}` : item.score}
-            </span>
+            {item.score !== undefined && (
+              <span className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                {item.score > 0 ? `+${item.score}` : item.score}
+              </span>
+            )}
           </label>
         ))}
       </div>
@@ -143,8 +167,10 @@ export function Cambra123SixAdultControl({
   legacy,
   onChange,
   rapid = false,
+  unscoredFactors,
 }: {
   rapid?: boolean;
+  unscoredFactors?: { values: string[]; onChange: (values: string[]) => void };
   value: Cambra123SixAdultAssessment;
   legacy: { level: string; factors: readonly string[]; notes: string };
   onChange: (value: Cambra123SixAdultAssessment) => void;
@@ -152,7 +178,8 @@ export function Cambra123SixAdultControl({
   const result = assessCambra123SixAdult(value);
   const hasAssessment = hasCambra123SixAdultContent(value);
   const showLegacy = !hasAssessment && legacyContentPresent(legacy);
-  const [factorsOpen, setFactorsOpen] = useAutoExpandDisclosure(hasAssessment);
+  const hasUnscoredFactors = Boolean(unscoredFactors?.values.length);
+  const [factorsOpen, setFactorsOpen] = useAutoExpandDisclosure(hasAssessment || hasUnscoredFactors);
   const yesCount =
     result.protectiveYesCount +
     result.riskYesCount +
@@ -342,6 +369,18 @@ export function Cambra123SixAdultControl({
             />
           </div>
         </div>
+        {unscoredFactors && (
+          <FactorCard
+            title="Additional caries factors (unscored)"
+            accent="border-slate-300 bg-slate-50/70 dark:border-slate-700 dark:bg-slate-900/50"
+            items={Array.from(new Set([...supplementalCariesChoices, ...unscoredFactors.values]),
+              (label) => ({ id: label, label }))}
+            selected={unscoredFactors.values}
+            onToggle={(label, checked) => unscoredFactors.onChange(
+              checked ? [...unscoredFactors.values, label] : unscoredFactors.values.filter((value) => value !== label),
+            )}
+          />
+        )}
         <button
           type="button"
           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border-t border-slate-200 pt-3 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-100"
@@ -453,7 +492,7 @@ export function Cambra123SixAdultControl({
       <RapidDisclosure
         label="Caries risk assessment details"
         documented={Boolean(
-          value.yesItemIds.length || value.notes.trim() || showLegacy,
+          value.yesItemIds.length || value.notes.trim() || showLegacy || hasUnscoredFactors,
         )}
       >
         {assessmentDetails}

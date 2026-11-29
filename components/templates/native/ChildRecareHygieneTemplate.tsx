@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeChiefConcern } from "@/lib/templates/patientChiefConcern";
 import { OralHygieneMethodsControl } from "@/components/templates/shared/OralHygieneMethodsControl";
 import { oralHygieneMethodsDraftArrayItemShapes } from "@/lib/templates/oralHygieneMethods";
 import {
@@ -422,6 +423,7 @@ export function ChildRecareHygieneTemplate({
       setForm(withChildRadiographsTaken({
         ...emptyForm,
         ...draft.form,
+        chiefConcern: normalizeChiefConcern(draft.form.chiefConcern ?? ""),
         cambra123ZeroToSixAssessment: copyCambra123ZeroToSixAssessment(
           draft.form.cambra123ZeroToSixAssessment ??
             emptyForm.cambra123ZeroToSixAssessment,
@@ -1152,6 +1154,7 @@ export function ChildRecareHygieneTemplate({
               onApplyStandard={applyPediatricStandardCare}
               standardActionLabel="Apply standard pediatric care"
               onApplyRecare={applyRecareExam}
+              showEmergencyExam
               radiographsHref="#child-recare-radiographs"
               onChange={(value) => updateField("treatmentCompleted", value)}
             />
@@ -1201,7 +1204,7 @@ export function ChildRecareHygieneTemplate({
             <div className="grid gap-4 md:grid-cols-2">
               <CatalogueCombobox
                 id="child-recare-recall-interval"
-                label="Recall interval"
+                label="Recommended dentist recall interval"
                 catalogueKey="scheduling.recall-interval"
                 value={form.recallInterval}
                 onChange={(value) => updateField("recallInterval", value)}
@@ -1215,7 +1218,7 @@ export function ChildRecareHygieneTemplate({
               />
               <CatalogueCombobox
                 id="child-recare-next-visit"
-                label="Next visit"
+                label="Next dentist visit"
                 catalogueKey="scheduling.dentist-next-visit"
                 value={form.nextVisit}
                 onChange={(value) => updateField("nextVisit", value)}

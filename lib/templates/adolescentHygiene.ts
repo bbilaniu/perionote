@@ -1,3 +1,4 @@
+import { emptyPeriodontalRationale, type PeriodontalRationale } from "@/lib/templates/hygieneQuickOptions";
 import {
   createEmptyOralHygieneMethods,
   type OralHygieneMethods,
@@ -27,6 +28,11 @@ export type AdolescentRetainerStatus =
   | "fixed-and-removable";
 
 export interface AdolescentHygieneForm extends OralHygieneMethods {
+  hveStatementApplies: boolean;
+  homeCareKnowledge: boolean;
+  interdentalGoalSelected: boolean;
+  mandibularBanding: boolean;
+  periodontalRationale: PeriodontalRationale;
   patientId: string;
   dentist: string;
   rdh: string;
@@ -86,6 +92,11 @@ export function createEmptyAdolescentHygieneForm(): AdolescentHygieneForm {
   const localAnesthesia = createEmptyLocalAnesthesiaValue();
   return {
     ...createEmptyOralHygieneMethods(),
+    hveStatementApplies: false,
+    homeCareKnowledge: false,
+    interdentalGoalSelected: false,
+    mandibularBanding: false,
+    periodontalRationale: emptyPeriodontalRationale(),
     patientId: "",
     dentist: "",
     rdh: "",

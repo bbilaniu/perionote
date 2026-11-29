@@ -440,7 +440,7 @@ export const cambra123SixAdultItems = [
   },
   {
     id: "risk.exposed-roots",
-    label: "Exposed tooth roots",
+    label: "Exposed tooth roots (Recessions)",
     column: 2,
     score: 2,
     kind: "risk",

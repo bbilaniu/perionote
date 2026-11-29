@@ -1,5 +1,6 @@
 "use client";
 
+import { quickEducationTopics } from "@/lib/templates/hygieneQuickOptions";
 import { OralHygieneMethodsControl } from "@/components/templates/shared/OralHygieneMethodsControl";
 import type { ReactNode, RefObject } from "react";
 import { useCatalogues } from "@/components/catalogues/CatalogueProvider";
@@ -217,6 +218,7 @@ export function AdultHygieneRapidEntry({
   dentistRef,
   patientIdError,
   providerError,
+  sterilizationControls,
   visitDetails,
   vitalsControls,
   gingivalControls,
@@ -227,6 +229,7 @@ export function AdultHygieneRapidEntry({
   educationControls,
   treatmentControls,
   cariesControls,
+  stainHabitControls, bandingControl, knowledgeControl, quickEducationControls,
   guardianCommunicationControls,
   examinationOutputDescription,
   onExtraoralStatusChange,
@@ -239,6 +242,7 @@ export function AdultHygieneRapidEntry({
   dentistRef: RefObject<HTMLInputElement | null>;
   patientIdError: string;
   providerError: string;
+  sterilizationControls: ReactNode;
   visitDetails: ReactNode;
   vitalsControls: ReactNode;
   gingivalControls: ReactNode;
@@ -249,6 +253,10 @@ export function AdultHygieneRapidEntry({
   educationControls: ReactNode;
   treatmentControls: ReactNode;
   cariesControls: ReactNode;
+  stainHabitControls: ReactNode;
+  bandingControl: ReactNode;
+  knowledgeControl: ReactNode;
+  quickEducationControls: ReactNode;
   guardianCommunicationControls?: ReactNode;
   examinationOutputDescription: string;
   onExtraoralStatusChange: (value: ExamStatus) => void;
@@ -256,6 +264,7 @@ export function AdultHygieneRapidEntry({
   onDetailed: () => void;
 }) {
   const { getItems } = useCatalogues();
+  const quickTopics = form.oheTopicsReviewed.filter((topic) => quickEducationTopics.some((choice) => topic === choice));
   const examOptions = [
     { value: "wnl", label: "WNL" },
     { value: "findings", label: "Findings" },
@@ -332,7 +341,7 @@ export function AdultHygieneRapidEntry({
           label="Patient chief concern"
           values={form.patientChiefConcern}
           choices={getItems("patient.chief-concerns")
-            .slice(0, 6)
+            .slice(0, 7)
             .map((item) => item.label)}
           onChange={(values) =>
             onChange(
@@ -349,20 +358,14 @@ export function AdultHygieneRapidEntry({
           value={form.hygieneAreaOfConcern}
           onChange={(value) => onChange("hygieneAreaOfConcern", value)}
         />
-        <label className="block text-sm font-medium">
-          Sterilization codes
-          <input
-            className={`mt-1 ${formControlClass()}`}
-            value={form.mieleCodes}
-            onChange={(event) => onChange("mieleCodes", event.target.value)}
-          />
-        </label>
+        {sterilizationControls}
         {vitalsControls}
         <RapidDisclosure label="More visit details">
           {visitDetails}
         </RapidDisclosure>
       </Section>
       <Section title="Oral Hygiene">
+        {knowledgeControl}
         <OralHygieneMethodsControl
           value={form}
           onChange={onChange}
@@ -405,7 +408,11 @@ export function AdultHygieneRapidEntry({
         >
           {(["plaque", "calculus", "stain", "bleeding"] as const).map(
             (kind) => (
-              <Finding key={kind} kind={kind} form={form} onChange={onChange} />
+              <div key={kind} className="space-y-3">
+                <Finding kind={kind} form={form} onChange={onChange} />
+                {kind === "calculus" && bandingControl}
+                {kind === "stain" && stainHabitControls}
+              </div>
             )
           )}
         </div>
@@ -479,14 +486,15 @@ export function AdultHygieneRapidEntry({
         ) : (
           <RapidMultiChoice
             label="OHE reviewed"
-            values={form.oheTopicsReviewed}
+            values={form.oheTopicsReviewed.filter((topic) => !quickTopics.includes(topic))}
             choices={[
               ...homeCareOheTopicChoices,
               ...diseaseAndRiskOheTopicChoices,
             ]}
-            onChange={(value) => onChange("oheTopicsReviewed", value)}
+            onChange={(value) => onChange("oheTopicsReviewed", [...value, ...quickTopics])}
           />
         )}
+        {quickEducationControls}
         <RapidDisclosure label="More education, aids and goals">
           {educationControls}
         </RapidDisclosure>
@@ -519,7 +527,7 @@ export function AdultHygieneRapidEntry({
           />
           <CatalogueChoices
             catalogueKey="scheduling.recall-interval"
-            label="Recommended recare interval"
+            label="Recommended dentist recall interval"
             value={form.recallInterval}
             onChange={(value) => onChange("recallInterval", value)}
           />
@@ -531,7 +539,7 @@ export function AdultHygieneRapidEntry({
           />
           <CatalogueChoices
             catalogueKey="scheduling.dentist-next-visit"
-            label="Next dental visit"
+            label="Next dentist visit"
             value={form.dentalNextVisit}
             onChange={(value) => onChange("dentalNextVisit", value)}
           />

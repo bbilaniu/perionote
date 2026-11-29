@@ -112,8 +112,7 @@ Patient-specific grade evidence:
 
 Periodontal Diagnosis
   Current periodontal condition: GINGIVAL INFLAMMATION - PATIENT WITH HISTORY OF PERIODONTITIS
-  Periodontal diagnosis: LOCALIZED PERIODONTITIS, Stage II, Grade B.
-  Periodontal status: Periodontal disease remission/control.
+  Periodontal diagnosis and status: LOCALIZED PERIODONTITIS, Stage II, Grade B (in remission/control).
   Periodontal status comment: Synthetic periodontal status comment.
 
 Caries Risk
@@ -143,7 +142,7 @@ Appliances and Relevant History
 
 Follow-up
   -ALL PROPER PPE WAS WORN DURING APPT AS PER AHS AND CRDHA GUIDELINES
-  Recommended Recare Interval: 6-month recall.
+  Recommended dentist recall interval: 6-month recall.
   Recommended Hygiene Interval: 4-month scale.
   Next visit: Synthetic hygiene follow-up.
   Date Booked: 2026-11-15`);
@@ -164,7 +163,7 @@ Follow-up
     };
 
     expect(buildAdultHygiene2021Summary(form)).not.toContain(
-      "Periodontal status:"
+      "Periodontal diagnosis and status:"
     );
   });
 
@@ -180,7 +179,7 @@ Follow-up
     };
 
     const summary = buildAdultHygiene2021Summary(form);
-    expect(summary).not.toContain("Periodontal status:");
+    expect(summary).not.toContain("Periodontal diagnosis and status:");
     expect(summary).not.toContain("Periodontal status comment:");
     expect(summary).not.toMatch(/Stage II|Grade B/);
   });
@@ -575,7 +574,7 @@ Periodontal Screening
         ["Food catches between teeth"],
         ["Food catches between teeth", "Nothing"]
       )
-    ).toEqual(["Nothing"]);
+    ).toEqual(["No concerns reported"]);
 
     expect(
       applyPatientChiefConcernSelectionRules(
@@ -740,8 +739,8 @@ Oral Hygiene and Education
   Oral hygiene compliance comment: Synthetic compliance context.
 
 Follow-up
-  Recommended Recare Interval: 6-month recall.
-  Recommended recare interval comments: Synthetic recall context.
+  Recommended dentist recall interval: 6-month recall.
+  Recommended dentist recall interval comments: Synthetic recall context.
   Recommended Hygiene Interval: 4-month scale.
   Recommended hygiene interval comments: Synthetic hygiene context.`);
   });
@@ -781,4 +780,18 @@ Periodontal Diagnosis
   Periodontal diagnosis: PERIODONTITIS, Stage IV, Grade C.`);
     expect(summary).not.toMatch(/Stage override:|Grade override:/);
   });
+});
+
+it("prints unscored factors independently of the adult caries category", () => {
+  const form = createEmptyAdultHygiene2021Form();
+  form.supplementalCariesFactors = ["Recession", "Crowding"];
+  expect(buildAdultHygiene2021Summary(form)).toBe(
+    "Caries Risk\n  Additional caries factors (unscored): Recession; Crowding.",
+  );
+  form.cariesRiskLevel = "Low";
+  form.stainHabits = ["Drinking tea often"];
+  const note = buildAdultHygiene2021Summary(form);
+  expect(note).toContain("Low");
+  expect(note).toContain("Additional caries factors (unscored): Recession; Crowding.");
+  expect(note).toContain("Patient reports: Drinking tea often.");
 });

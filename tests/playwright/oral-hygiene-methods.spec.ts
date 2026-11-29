@@ -72,6 +72,10 @@ for (const scenario of cases) {
     );
 
     if (scenario.rapid) {
+      const knowledge = page.getByRole("checkbox", { name: /Patient presents with potential for enhanced knowledge/ });
+      const electric = toothbrush.getByRole("checkbox", { name: "Electric", exact: true });
+      const electricHeight = await electric.evaluate(input => input.closest("label")!.getBoundingClientRect().height);
+      expect(await knowledge.evaluate(input => input.closest("label")!.getBoundingClientRect().height)).toBe(electricHeight);
       await page.getByRole("radio", { name: "Detailed", exact: true }).check();
       await expect(
         toothbrush.getByRole("checkbox", { name: "Electric", exact: true }),

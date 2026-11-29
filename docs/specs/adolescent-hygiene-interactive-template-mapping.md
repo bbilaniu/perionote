@@ -75,3 +75,14 @@ start at **Not documented** and the PPE statement starts unchecked.
    Gingival health uses the complete Adult Hygiene periodontal/gingival
    assessment rather than a reduced choice list.
 4. Omit unanswered source prompts for now.
+
+## Quick documentation
+
+The form offers direct selections for HVE use, localized mandibular anterior
+calculus banding, home-care learning potential, brush technique and sensitivity
+education, and a completed emergency exam. Two goal checkboxes cover flossing
+with Bass brushing and use of interdental brushes. Both start unchecked on new
+forms and can accompany a free-text goal. For periodontitis,
+current periodontal status and its optional rationale appear together after stage and
+grade. Available status choices respect the selected periodontal context. The optional rationale includes only entered measurements and explicitly
+selected smoking or diabetes status. Older drafts restore with these new fields empty.

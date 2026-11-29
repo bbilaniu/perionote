@@ -1,5 +1,7 @@
 "use client";
 
+import { bandingStatement, homeCareKnowledgeStatement, restoreHygieneGoal, interdentalBrushGoal, stainHabitChoices } from "@/lib/templates/hygieneQuickOptions";
+import { EducationTopicShortcuts, FlossingGoalCheckbox, PeriodontalRationaleControl } from "@/components/templates/shared/HygieneQuickControls";
 import { useAutoExpandDisclosure } from "@/components/templates/shared/useAutoExpandDisclosure";
 import { OralHygieneMethodsControl } from "@/components/templates/shared/OralHygieneMethodsControl";
 import { oralHygieneMethodsDraftArrayItemShapes } from "@/lib/templates/oralHygieneMethods";
@@ -12,7 +14,7 @@ import {
   type RefObject,
 } from "react";
 import { AdultHygieneRapidEntry } from "@/components/templates/native/AdultHygieneRapidEntry";
-import { RapidChoice, RapidDisclosure, rapidActionClass } from "@/components/forms/RapidChoiceControls";
+import { RapidChoice, RapidMultiChoice, RapidDisclosure, rapidActionClass } from "@/components/forms/RapidChoiceControls";
 import { rapidEntrySections, updateRapidField } from "@/lib/templates/rapidEntry";
 import { CatalogueCombobox } from "@/components/catalogues/CatalogueCombobox";
 import { CatalogueMultiCombobox } from "@/components/catalogues/CatalogueMultiCombobox";
@@ -74,7 +76,7 @@ import {
   standardHygieneGoal,
   standardOheStatement,
 } from "@/lib/templates/adultHygiene2026";
-import { applyPatientChiefConcernSelectionRules } from "@/lib/templates/patientChiefConcern";
+import { applyPatientChiefConcernSelectionRules, normalizeChiefConcern } from "@/lib/templates/patientChiefConcern";
 import { matchesDraftShape } from "@/lib/templates/localDrafts";
 import {
   createTemplateSectionNavigation,
@@ -140,8 +142,8 @@ import {
   periodontalPeriodontiumChoices,
   periodontalStageEvidence,
   periodontalStageChoices,
-  periodontalStageCriterionCatalogue,
   periodontalStatusChoices,
+  periodontalStageCriterionCatalogue,
   reducedPeriodontiumBasisChoices,
   requiredPeriodontalStatusForContext,
   isPeriodontalStatusCompatibleWithContext,
@@ -269,6 +271,8 @@ const adultHygieneDraftArrayItemShapes = {
   toothFindings: { id: "", optionId: "", toothAreas: [] },
   "toothFindings[].toothAreas": "",
   plaqueAreas: "",
+  stainHabits: "",
+  supplementalCariesFactors: "",
   stainAreas: "",
   calculusAreas: "",
   bleedingAreas: "",
@@ -1139,8 +1143,10 @@ export function PeriodontalClassificationControl({
   value,
   onChange,
   rapid = false,
+  rationaleControl,
 }: {
   rapid?: boolean;
+  rationaleControl: ReactNode;
   value: PeriodontalClassification;
   onChange: (value: PeriodontalClassification) => void;
 }) {
@@ -2488,8 +2494,8 @@ export function PeriodontalClassificationControl({
               ) : null}
 
               {isPeriodontitisDiagnosis ? (
-                <div className={classificationLayoutClass}>
-                  <ClassificationChoice
+                <div className="grid gap-3">
+                  <RapidChoice
                     id="adult-hygiene-periodontal-status"
                     label="Current periodontal status"
                     value={displayedPeriodontalStatus}
@@ -2501,6 +2507,7 @@ export function PeriodontalClassificationControl({
                       })
                     }
                   />
+                  {rationaleControl}
                   <TextField
                     id="adult-hygiene-periodontal-status-comment"
                     label="Periodontal status comment"
@@ -3182,6 +3189,8 @@ export function AdultHygiene2026Template({
       setForm({
         ...emptyForm,
         ...draft.form,
+        hygieneGoal: restoreHygieneGoal(draft.form.hygieneGoal ?? ""),
+        patientChiefConcern: (draft.form.patientChiefConcern ?? []).map(normalizeChiefConcern),
         vitalsReadings: draft.form.vitalsReadings ?? [],
         periodontalClassification: normalizePeriodontalClassification(
           draft.form.periodontalClassification,
@@ -3904,46 +3913,58 @@ export function AdultHygiene2026Template({
       >
         Add reading
       </button>
+      <div className="grid gap-3 md:grid-cols-2">
+        <TextField id="adult-hygiene-bp-comment" label="BP comment" value={form.bpComment}
+          onChange={(value) => updateField("bpComment", value)} />
+        <NativeChoiceControl type="checkbox" checked={form.elevatedBpDiscussed}
+          onChange={(value) => updateField("elevatedBpDiscussed", value)}>
+          Discussed elevated BP. Patient advised to see their PHP.
+        </NativeChoiceControl>
+      </div>
     </fieldset>
+  );
+
+  const sterilizationControls = (
+    <div className="grid grid-cols-2 items-start gap-x-4 gap-y-3">
+      <div className="self-center">
+        <CheckboxField
+          id="adult-hygiene-class5"
+          label="Class 5 indicators checked"
+          checked={form.class5IndicatorStatus === "yes"}
+          onChange={(value) =>
+            updateField(
+              "class5IndicatorStatus",
+              value ? "yes" : "not-documented",
+            )
+          }
+        />
+      </div>
+      <TextField
+        id="adult-hygiene-miele-codes"
+        label="Sterilization codes"
+        value={form.mieleCodes}
+        onChange={(value) => updateField("mieleCodes", value)}
+      />
+      <CheckboxField
+        id="adult-hygiene-ppe"
+        label="Standard PPE statement applies"
+        checked={form.ppeStatementApplies}
+        onChange={(value) =>
+          updateField("ppeStatementApplies", value)
+        }
+      />
+      <CheckboxField
+        id="adult-hygiene-hve"
+        label="HVE used for all aerosol-producing procedures"
+        checked={form.hveStatementApplies}
+        onChange={(value) => updateField("hveStatementApplies", value)}
+      />
+    </div>
   );
 
   const visitDetails = (
           <Section title="Consent, Medical History, and Sterilization">
-            <div className="space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <CheckboxField
-                  id="adult-hygiene-class5"
-                  label="Class 5 indicators checked"
-                  checked={form.class5IndicatorStatus === "yes"}
-                  onChange={(value) =>
-                    updateField(
-                      "class5IndicatorStatus",
-                      value ? "yes" : "not-documented",
-                    )
-                  }
-                />
-                <CheckboxField
-                  id="adult-hygiene-ppe"
-                  label="Standard PPE statement applies"
-                  checked={form.ppeStatementApplies}
-                  onChange={(value) =>
-                    updateField("ppeStatementApplies", value)
-                  }
-                />
-                <CheckboxField
-                  id="adult-hygiene-hve"
-                  label="HVE used for all aerosol-producing procedures"
-                  checked={form.hveStatementApplies}
-                  onChange={(value) => updateField("hveStatementApplies", value)}
-                />
-              </div>
-              {!rapid ? <TextField
-                id="adult-hygiene-miele-codes"
-                label="Sterilization codes"
-                value={form.mieleCodes}
-                onChange={(value) => updateField("mieleCodes", value)}
-              /> : null}
-            </div>
+            {!rapid && sterilizationControls}
 
             <fieldset className="space-y-3">
               <legend className="font-semibold">Consent given by</legend>
@@ -4158,6 +4179,39 @@ export function AdultHygiene2026Template({
           </Section>
   );
 
+  const rationaleControl = (
+    <PeriodontalRationaleControl value={form.periodontalRationale}
+      onChange={(value) => updateField("periodontalRationale", value)} />
+  );
+  const stainHabitControls = (
+    <RapidMultiChoice label="Stain history reported by patient" choices={stainHabitChoices}
+      values={form.stainHabits} onChange={(value) => updateField("stainHabits", value)} />
+  );
+  const bandingControl = (
+    <NativeChoiceControl type="checkbox" checked={form.mandibularBanding}
+      onChange={(value) => updateField("mandibularBanding", value)}>
+      {bandingStatement}
+    </NativeChoiceControl>
+  );
+  const knowledgeControl = (
+    <NativeChoiceControl type="checkbox" className="min-h-11 px-3" checked={form.homeCareKnowledge}
+      onChange={(value) => updateField("homeCareKnowledge", value)}>
+      {homeCareKnowledgeStatement}
+    </NativeChoiceControl>
+  );
+  const quickEducationControls = (
+    <div className="grid gap-2">
+      <EducationTopicShortcuts topics={form.oheTopicsReviewed}
+        onChange={(topics) => updateRapidEntryField("oheTopicsReviewed", topics)} />
+      <FlossingGoalCheckbox goal={form.hygieneGoal}
+        onChange={(value) => updateField("hygieneGoal", value)} />
+      <NativeChoiceControl type="checkbox" className="min-h-11" checked={form.interdentalGoalSelected}
+        onChange={(value) => updateField("interdentalGoalSelected", value)}>
+        {interdentalBrushGoal}
+      </NativeChoiceControl>
+    </div>
+  );
+
   const cariesControls = (
           <Section title="Caries Risk Assessment" flat={rapid}>
             <Cambra123SixAdultControl
@@ -4169,6 +4223,10 @@ export function AdultHygiene2026Template({
                 notes: form.cariesRiskNotes,
               }}
               onChange={(value) => updateField("cambra123Assessment", value)}
+              unscoredFactors={{
+                values: form.supplementalCariesFactors,
+                onChange: (values) => updateField("supplementalCariesFactors", values),
+              }}
             />
           </Section>
   );
@@ -4200,6 +4258,7 @@ export function AdultHygiene2026Template({
               oheRecap={buildOheTreatmentRecap(form)}
               onApplyStandard={applyStandardTreatment}
               onApplyRecare={applyRecareExam}
+              showEmergencyExam
               radiographsHref="#adult-hygiene-radiographs"
               onChange={(value) => updateField("treatmentCompleted", value)}
               showHeading={false}
@@ -4324,14 +4383,16 @@ export function AdultHygiene2026Template({
       </div>
       {rapid ? <AdultHygieneRapidEntry form={form} onChange={updateRapidEntryField}
         patientIdRef={patientIdRef} dentistRef={dentistRef} patientIdError={patientIdError} providerError={providerError}
-        visitDetails={visitDetails} vitalsControls={vitalsControls} extraoralControls={extraoralControls} intraoralControls={intraoralControls}
+        sterilizationControls={sterilizationControls} visitDetails={visitDetails} vitalsControls={vitalsControls} extraoralControls={extraoralControls} intraoralControls={intraoralControls}
         recordsControls={recordsControls} educationControls={educationControls} treatmentControls={treatmentControls} cariesControls={cariesControls}
+        stainHabitControls={stainHabitControls} bandingControl={bandingControl}
+        knowledgeControl={knowledgeControl} quickEducationControls={quickEducationControls}
         guardianCommunicationControls={guardianCommunicationControls}
         examinationOutputDescription={isAdolescent
           ? "EOE and IOE are included in Combined and Dentist notes."
           : "EOE and IOE are included in Complete and Recare notes."}
         gingivalControls={<GingivalDescriptionControl rapid value={form.gingivalDescription} onChange={(value) => updateField("gingivalDescription", value)} />}
-        periodontalControls={<PeriodontalClassificationControl rapid value={form.periodontalClassification} onChange={(value) => updateField("periodontalClassification", value)} />}
+        periodontalControls={<PeriodontalClassificationControl rapid rationaleControl={rationaleControl} value={form.periodontalClassification} onChange={(value) => updateField("periodontalClassification", value)} />}
         onExtraoralStatusChange={changeExtraoralStatus} onIntraoralStatusChange={changeIntraoralStatus}
         onDetailed={openDetailedEntry}
       /> : <>
@@ -4470,6 +4531,7 @@ export function AdultHygiene2026Template({
               onCommentChange={(value) => updateField("stainComment", value)}
               standaloneValue="None"
             />
+            {stainHabitControls}
             <AdultHygieneCalculusControl
               id="adult-hygiene-calculus"
               choice={form.calculusChoice}
@@ -4479,6 +4541,7 @@ export function AdultHygiene2026Template({
               onAreasChange={(value) => updateField("calculusAreas", value)}
               onCommentChange={(value) => updateField("calculusComment", value)}
             />
+            {bandingControl}
             <FacetedChoiceWithComment
               id="adult-hygiene-bleeding"
               label="Bleeding"
@@ -4846,6 +4909,7 @@ export function AdultHygiene2026Template({
               onChange={(value) => updateField("gingivalDescription", value)}
             />
             <PeriodontalClassificationControl
+              rationaleControl={rationaleControl}
               value={form.periodontalClassification}
               onChange={(value) =>
                 updateField("periodontalClassification", value)
@@ -4856,6 +4920,7 @@ export function AdultHygiene2026Template({
           {cariesControls}
 
           <Section title="Oral Hygiene and Education">
+            {knowledgeControl}
             <div className="grid gap-3 md:grid-cols-2">
               <CatalogueCombobox
                 id="adult-hygiene-compliance"
@@ -4900,6 +4965,7 @@ export function AdultHygiene2026Template({
                 />
               }
             />
+            {quickEducationControls}
             {educationControls}
           </Section>
 
@@ -4993,14 +5059,14 @@ export function AdultHygiene2026Template({
             <div className="grid gap-3 md:grid-cols-2">
               <CatalogueCombobox
                 id="adult-hygiene-recall-interval"
-                label="Recommended recare interval"
+                label="Recommended dentist recall interval"
                 catalogueKey="scheduling.recall-interval"
                 value={form.recallInterval}
                 onChange={(value) => updateField("recallInterval", value)}
               />
               <TextField
                 id="adult-hygiene-recall-interval-comments"
-                label="Recommended recare interval comments"
+                label="Recommended dentist recall interval comments"
                 value={form.recallIntervalComments}
                 onChange={(value) =>
                   updateField("recallIntervalComments", value)
@@ -5045,7 +5111,7 @@ export function AdultHygiene2026Template({
             <div className="grid gap-4 md:grid-cols-2">
               <CatalogueCombobox
                 id="adult-hygiene-dental-next-visit"
-                label="Next dental visit"
+                label="Next dentist visit"
                 catalogueKey="scheduling.dentist-next-visit"
                 value={form.dentalNextVisit}
                 onChange={(value) => updateField("dentalNextVisit", value)}
